@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Оплата заказа — Coffee POS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+/* ================= БАЗОВЫЕ НАСТРОЙКИ ================= */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:#0a0d14; color:#fff; overflow-x:hidden;
+  font-family:'Inter',sans-serif; display:flex; justify-content:center;
+  user-select:none; -webkit-user-select:none;
+}
+
+/* ================= КОНТЕЙНЕР ================= */
+.app{
+  width:100%; max-width:440px; min-height:100dvh; background:#0a0d14;
+  display:flex; flex-direction:column; position:relative;
+  box-shadow:0 0 40px rgba(0,0,0,.5);
+}
+
+/* ================= ШАПКА ================= */
+.header{
+  height:70px; display:flex; align-items:center; justify-content:center;
+  border-bottom:1px solid rgba(255,255,255,0.1); background:#0f172a; position:sticky; top:0; z-index:10;
+}
+.header-logo{
+  font-size:18px; font-weight:900; color:#fff; display:flex; align-items:center; gap:8px;
+  font-family:'Playfair Display',serif;
+}
+.header-logo span{color:#21A038}
+
+/* ================= ЭКРАНЫ ================= */
+.screen{
+  flex:1; display:none; flex-direction:column; padding:24px;
+  animation:fadeIn 0.4s ease;
+}
+.screen.active{display:flex}
+@keyframes fadeIn{from{opacity:0; transform:translateY(10px)}to{opacity:1; transform:none}}
+
+/* Экран загрузки */
+.loading-screen{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%;
+}
+.spinner{
+  width:50px; height:50px; border-radius:50%;
+  border:4px solid rgba(255,255,255,0.1); border-top-color:#21A038;
+  animation:spin 1s linear infinite; margin-bottom:20px;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:16px; font-weight:600; color:#94a3b8}
+
+/* Экран ошибки */
+.error-screen{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; text-align:center;
+}
+.error-icon{
+  width:80px; height:80px; border-radius:50%; background:rgba(239,68,68,0.1); color:#ef4444;
+  display:grid; place-items:center; font-size:40px; font-weight:900; margin-bottom:20px;
+}
+.error-title{font-size:20px; font-weight:800; color:#fff; margin-bottom:10px}
+.error-sub{font-size:14px; color:#94a3b8; max-width:280px}
+
+/* Экран оплаты */
+.merchant-info{
+  text-align:center; margin-bottom:24px; padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,0.1);
+}
+.merchant-name{font-size:16px; font-weight:700; color:#fff}
+.merchant-sub{font-size:12px; color:#94a3b8; margin-top:4px}
+
+.amount-box{
+  background: rgba(255,255,255,0.05); border:2px solid rgba(255,255,255,0.1); border-radius:20px;
+  padding:24px; text-align:center; margin-bottom:24px;
+}
+.amount-label{font-size:12px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:1px}
+.amount-value{font-size:44px; font-weight:900; color:#fff; letter-spacing:-2px; margin-top:5px}
+
+.order-items{flex:1; overflow-y:auto; margin-bottom:24px}
+.order-title{font-size:14px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:1px; margin-bottom:12px}
+.item-row{
+  display:flex; justify-content:space-between; padding:12px 0;
+  border-bottom:1px dashed rgba(255,255,255,0.1); font-size:15px; font-weight:600;
+}
+.item-row:last-child{border-bottom:none}
+.item-qty{color:#21A038; margin-right:8px}
+.item-mods{font-size:11px; color:#94a3b8; display:block; margin-top:2px;}
+.item-price{color:#fff; font-weight:800}
+
+/* Чаевые */
+.tip-section {margin-bottom: 24px;}
+.tip-title {font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 12px; text-align: center;}
+.tip-sub {font-size: 13px; color: #94a3b8; text-align: center; margin-bottom: 15px; line-height: 1.4;}
+.tip-sub b {color: #21A038;}
+.tip-grid {display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;}
+.tip-btn {
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 16px; padding: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  cursor: pointer; transition: all 0.2s;
+}
+.tip-btn.active { background: rgba(33,160,56,0.15); border-color: #21A038; box-shadow: 0 0 15px rgba(33,160,56,0.2);}
+.tip-btn:active { transform: scale(0.96); }
+.tip-percent {font-size: 20px; font-weight: 900; color: #fff; margin-bottom: 4px;}
+.tip-btn.active .tip-percent { color: #21A038; }
+.tip-amount {font-size: 12px; font-weight: 600; color: #94a3b8;}
+.tip-btn.no-tip { grid-column: span 2; background: transparent; border: 1px solid rgba(255,255,255,0.05); }
+.tip-btn.no-tip .tip-percent { font-size: 14px; color: #94a3b8; margin-bottom: 0;}
+
+.btn-pay{
+  width:100%; height:64px; border-radius:18px; border:none;
+  background:linear-gradient(135deg,#21A038,#178a2c); color:#fff;
+  font-size:18px; font-weight:800; cursor:pointer;
+  box-shadow:0 10px 30px rgba(33,160,56,.3); transition:all 0.2s;
+  display:flex; align-items:center; justify-content:center; gap:10px;
+}
+.btn-pay:active{transform:scale(.97)}
+.btn-pay:disabled{opacity:.5; cursor:not-allowed; transform:none; box-shadow:none}
+
+/* Экран успеха */
+.success-screen{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; text-align:center;
+}
+.success-icon{
+  width:100px; height:100px; border-radius:50%; background:rgba(33,160,56,0.1); color:#21A038;
+  display:grid; place-items:center; font-size:50px; font-weight:900; margin-bottom:24px;
+  border: 3px solid #21A038; box-shadow: 0 0 40px rgba(33,160,56,0.3);
+  animation:popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+@keyframes popIn{from{transform:scale(0.5); opacity:0}to{transform:scale(1); opacity:1}}
+.success-title{font-size:26px; font-weight:900; color:#fff; margin-bottom:8px}
+.success-sub{font-size:15px; color:#94a3b8; margin-bottom:5px}
+.success-amount{font-size:20px; font-weight:800; color:#21A038; margin-bottom:30px}
+
+.btn-download{
+  width:100%; height:56px; border-radius:16px; border:2px solid rgba(255,255,255,0.1);
+  background:transparent; color:#fff; font-size:16px; font-weight:700;
+  cursor:pointer; transition:all 0.2s; display:flex; align-items:center; justify-content:center; gap:10px;
+}
+.btn-download:active{background:rgba(255,255,255,0.05)}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="header">
+    <div class="header-logo">☕ Coffee POS <span>Pay</span></div>
+  </header>
+
+  <div class="screen active" id="screen-loading">
+    <div class="loading-screen">
+      <div class="spinner"></div>
+      <div class="loading-text">Получение данных о заказе...</div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-error">
+    <div class="error-screen">
+      <div class="error-icon">✕</div>
+      <div class="error-title">Счет не найден</div>
+      <div class="error-sub" id="errorText">Возможно, время оплаты истекло или QR-код был отменен.</div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-pay">
+    <div class="merchant-info">
+      <div class="merchant-name">ООО «Кофе и Ко»</div>
+      <div class="merchant-sub" id="customerName">Для: Гость</div>
+    </div>
+
+    <div class="amount-box">
+      <div class="amount-label">Сумма к оплате</div>
+      <div class="amount-value" id="payAmount">0 ₽</div>
+    </div>
+
+    <div class="order-items" id="orderItemsList">
+      <!-- Сюда рендерятся товары -->
+    </div>
+
+    <div class="tip-section" id="tipSection" style="display: none;">
+      <div class="tip-title">Оставить чаевые?</div>
+      <div class="tip-sub" id="tipBaristaName">Бариста будет очень рад!</div>
+      <div class="tip-grid" id="tipGrid">
+        <!-- Кнопки чаевых -->
+      </div>
+    </div>
+
+    <button class="btn-pay" id="btnPay" onclick="confirmPayment()">
+      <span>Оплатить</span>
+      <span style="font-size:24px">→</span>
+    </button>
+  </div>
+
+  <div class="screen" id="screen-success">
+    <div class="success-screen">
+      <div class="success-icon">✓</div>
+      <div class="success-title">Оплачено</div>
+      <div class="success-sub">Спасибо за покупку!</div>
+      <div class="success-amount" id="successAmount">0 ₽</div>
+    </div>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => new Intl.NumberFormat('ru-RU').format(Math.round(n)) + ' ₽';
+
+let qrId = null;
+let orderData = null;
+let socket = null;
+
+let baseAmount = 0;
+let tipPercent = 0;
+let tipAmount = 0;
+let finalAmount = 0;
+
+const urlParams = new URLSearchParams(window.location.search);
+qrId = urlParams.get('qr');
+
+if (!qrId) {
+  showError('Неверная ссылка для оплаты.');
+} else {
+  initSocket();
+}
+
+function initSocket() {
+  socket = io();
+
+  socket.on('connect', () => {
+    socket.emit('qr-check', qrId);
+  });
+
+  socket.on('qr-data', (data) => {
+    orderData = data;
+    baseAmount = data.amount;
+    finalAmount = baseAmount;
+    showPayScreen(data);
+  });
+
+  socket.on('qr-error', (err) => {
+    showError(err);
+  });
+
+  socket.on('qr-success', () => {
+    showSuccessScreen();
+  });
+}
+
+function switchScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+function showError(text) {
+  $('errorText').textContent = text;
+  switchScreen('screen-error');
+}
+
+function showPayScreen(data) {
+  $('customerName').textContent = `Для: ${data.customerName || 'Гость'}`;
+  updateAmountDisplay();
+
+  if (data.items && data.items.length > 0) {
+    $('orderItemsList').innerHTML = `
+      <div class="order-title">Состав заказа</div>
+      ${data.items.map(item => {
+        const modsText = item.modifiers && item.modifiers.length > 0 
+          ? `<span class="item-mods">+ ${item.modifiers.map(m=>m.name).join(', ')}</span>` 
+          : '';
+        return `
+        <div class="item-row">
+          <div><span class="item-qty">${item.qty}x</span> ${item.name} ${modsText}</div>
+          <div class="item-price">${fmt(item.price * item.qty)}</div>
+        </div>
+      `}).join('')}
+    `;
+  } else {
+    $('orderItemsList').innerHTML = `<div style="text-align:center; color:#94a3b8; font-size:14px; padding:20px">Заказ формируется...</div>`;
+  }
+
+  // Показываем чаевые, если сумма больше 500
+  if (baseAmount > 500) {
+    $('tipSection').style.display = 'block';
+    const baristaName = data.baristaName || 'Бариста';
+    $('tipBaristaName').innerHTML = baristaName === 'В кофейню' 
+      ? `Чаевые пойдут на развитие кофейни ☕` 
+      : `Бариста <b>${baristaName}</b> будет очень рад!`;
+    
+    renderTipButtons();
+  }
+
+  switchScreen('screen-pay');
+}
+
+function renderTipButtons() {
+  const tips = [
+    { p: 0.1, label: '10%' },
+    { p: 0.2, label: '20%' },
+    { p: 0.3, label: '30%' },
+    { p: 0.4, label: '40%' }
+  ];
+
+  let html = tips.map(t => {
+    const amount = Math.round(baseAmount * t.p);
+    return `
+      <div class="tip-btn" id="tip_${t.p}" onclick="selectTip(${t.p})">
+        <div class="tip-percent">${t.label}</div>
+        <div class="tip-amount">+ ${fmt(amount)}</div>
+      </div>
+    `;
+  }).join('');
+
+  html += `
+    <div class="tip-btn no-tip active" id="tip_0" onclick="selectTip(0)">
+      <div class="tip-percent">Без чаевых</div>
+    </div>
+  `;
+
+  $('tipGrid').innerHTML = html;
+}
+
+function selectTip(percent) {
+  tipPercent = percent;
+  tipAmount = Math.round(baseAmount * percent);
+  finalAmount = baseAmount + tipAmount;
+  
+  document.querySelectorAll('.tip-btn').forEach(btn => btn.classList.remove('active'));
+  const activeBtn = $(`tip_${percent}`);
+  if (activeBtn) activeBtn.classList.add('active');
+
+  updateAmountDisplay();
+}
+
+function updateAmountDisplay() {
+  $('payAmount').textContent = fmt(finalAmount);
+}
+
+function confirmPayment() {
+  const btn = $('btnPay');
+  btn.disabled = true;
+  btn.innerHTML = `<div class="spinner" style="width:24px;height:24px;border-width:3px;margin:0;border-top-color:#fff"></div> Обработка...`;
+  
+  // Отправляем подтверждение с суммой чаевых
+  socket.emit('qr-approve', qrId, tipAmount);
+}
+
+function showSuccessScreen() {
+  $('successAmount').textContent = fmt(finalAmount);
+  switchScreen('screen-success');
+}
+</script>
+</body>
+</html>

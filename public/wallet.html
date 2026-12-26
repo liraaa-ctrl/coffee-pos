@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a0d14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Coffee Card">
+<title>Карта лояльности — Coffee POS</title>
+<link rel="manifest" href="/manifest-loyalty.json">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{height:100%}
+body{background:#0a0d14;color:#fff;font-family:'Inter',sans-serif;display:flex;justify-content:center;min-height:100dvh;padding:16px;overflow-x:hidden;}
+.app{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px;}
+.header{display:flex;align-items:center;gap:12px;padding:6px 4px 0;}
+.header-logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,#042611,#0a5e2e,#139845);box-shadow:0 6px 18px rgba(33,160,56,.35);}
+.header-title{font-size:16px;font-weight:900;}
+.header-sub{font-size:12px;color:#94a3b8;margin-top:1px;}
+.screen{display:none;flex-direction:column;gap:14px;}
+.screen.active{display:flex;}
+
+.center-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:65vh;text-align:center;padding:20px;}
+.big-icon{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:40px;margin-bottom:20px;}
+.big-icon.wait{background:rgba(201,138,75,.12);color:#c98a4b;}
+.big-icon.lock{background:rgba(66,165,245,.12);color:#42a5f5;}
+.big-icon.error{background:rgba(239,68,68,.1);color:#ef4444;}
+.big-title{font-size:20px;font-weight:900;margin-bottom:8px;}
+.big-sub{font-size:14px;color:#94a3b8;line-height:1.55;max-width:320px;}
+.timer-value{font-size:38px;font-weight:900;color:#c98a4b;letter-spacing:-1px;margin:12px 0;font-variant-numeric:tabular-nums;}
+
+.pin-card{background:#0f172a;border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:24px;text-align:center;}
+.pin-logo{width:60px;height:60px;border-radius:18px;margin:0 auto 14px;display:grid;place-items:center;font-size:28px;background:linear-gradient(135deg,#042611,#0a5e2e,#139845);}
+.pin-title{font-size:20px;font-weight:900;margin-bottom:6px;}
+.pin-sub{font-size:13px;color:#94a3b8;margin-bottom:20px;}
+.pin-dots{display:flex;gap:14px;justify-content:center;margin-bottom:20px;}
+.pin-dot{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.1);transition:.15s;}
+.pin-dot.filled{background:#21A038;transform:scale(1.15);box-shadow:0 0 12px rgba(33,160,56,.6);}
+.pin-dot.err{background:#ef4444;box-shadow:0 0 12px rgba(239,68,68,.6);}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:0 auto;}
+.key{height:62px;border-radius:16px;border:none;background:rgba(255,255,255,.05);color:#fff;font-size:24px;font-weight:700;cursor:pointer;transition:.12s;display:grid;place-items:center;}
+.key:active{background:rgba(255,255,255,.15);transform:scale(.94);}
+.key.action{background:rgba(255,255,255,.08);color:#94a3b8;font-size:18px;}
+.key.empty{background:transparent;pointer-events:none;}
+.pin-error{color:#ff8a8d;font-size:13px;font-weight:700;margin-top:12px;min-height:18px;}
+.pin-hint{font-size:12px;color:#94a3b8;margin-top:14px;line-height:1.5;}
+.manual-input{width:100%;height:56px;border-radius:14px;background:#0f172a;border:2px solid rgba(255,255,255,.1);color:#fff;font-size:18px;font-weight:800;text-align:center;letter-spacing:2px;padding:0 14px;outline:none;}
+.manual-input:focus{border-color:#21A038;}
+.manual-btn{width:100%;height:52px;margin-top:10px;border-radius:14px;border:none;background:linear-gradient(135deg,#21A038,#178a2c);color:#fff;font-size:15px;font-weight:800;cursor:pointer;}
+.manual-btn:active{transform:scale(.97);}
+
+.wallet-card{background:linear-gradient(135deg,#042611,#0a5e2e,#139845,#0a5e2e,#042611);background-size:400% 400%;animation:grad 5s ease infinite;border-radius:26px;padding:22px 24px;color:#fff;box-shadow:0 18px 40px rgba(0,0,0,.5);position:relative;overflow:hidden;}
+@keyframes grad{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.wallet-card::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 100% 0%,rgba(255,255,255,.15),transparent 55%);pointer-events:none;}
+.wc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;position:relative;}
+.wc-logo{font-size:19px;font-weight:900;letter-spacing:.5px;}
+.wc-heart{font-size:22px;}
+.wc-name{font-size:22px;font-weight:900;margin-bottom:14px;position:relative;}
+.wc-bonus-label{font-size:11.5px;opacity:.75;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;position:relative;}
+.wc-bonus{font-size:34px;font-weight:900;letter-spacing:-1px;position:relative;}
+
+.coffee-block{background:#0f172a;border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:18px 20px;}
+.cb-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.cb-title{font-size:14px;font-weight:800;}
+.cb-count{font-size:13px;font-weight:800;color:#c98a4b;padding:4px 10px;border-radius:8px;background:rgba(201,138,75,.15);}
+.cb-cups{display:flex;gap:8px;justify-content:center;margin-bottom:10px;}
+.cup{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:18px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.1);transition:all .3s ease;opacity:.35;}
+.cup.filled{background:rgba(33,160,56,.2);border-color:rgba(33,160,56,.6);opacity:1;box-shadow:0 0 12px rgba(33,160,56,.35);transform:scale(1.05);}
+.cb-hint{text-align:center;font-size:12.5px;color:#94a3b8;font-weight:600;}
+
+.free-banner{background:linear-gradient(135deg,#21A038,#178a2c);background-size:200% 200%;animation:giftGrad 3s ease infinite;border-radius:24px;padding:20px;text-align:center;color:#fff;box-shadow:0 10px 30px rgba(33,160,56,.4);}
+@keyframes giftGrad{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.fb-icon{font-size:36px;margin-bottom:6px;animation:giftBounce 1.5s ease infinite;display:inline-block;}
+@keyframes giftBounce{0%,100%{transform:scale(1) rotate(0deg)}50%{transform:scale(1.15) rotate(-5deg)}}
+.fb-title{font-size:20px;font-weight:900;margin-bottom:4px;}
+.fb-sub{font-size:13px;opacity:.85;font-weight:600;}
+
+.qr-section{background:#0f172a;border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:12px;}
+.qr-label{font-size:12px;color:#94a3b8;font-weight:700;letter-spacing:.5px;text-transform:uppercase;}
+.qr-box{background:#fff;padding:16px;border-radius:18px;display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35);}
+.qr-box img,.qr-box canvas{display:block;border-radius:8px;}
+.qr-code{font-family:'Courier New',monospace;font-size:17px;font-weight:900;color:#21A038;letter-spacing:2px;padding:6px 14px;background:rgba(33,160,56,.1);border:1px dashed rgba(33,160,56,.45);border-radius:10px;}
+
+.actions{display:flex;flex-direction:column;gap:10px;}
+.btn-share{height:52px;border-radius:16px;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;background:#1e293b;color:#cbd5e1;border:1px solid rgba(255,255,255,.08);transition:.2s;cursor:pointer;}
+.btn-share:active{transform:scale(.97);background:#273449;}
+.btn-history{height:52px;border-radius:16px;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;border:none;cursor:pointer;box-shadow:0 8px 20px rgba(139,92,246,.3);}
+.btn-history:active{transform:scale(.97);}
+
+.btn-primary{width:100%;height:56px;border-radius:16px;border:none;background:linear-gradient(135deg,#21A038,#178a2c);color:#fff;font-size:16px;font-weight:800;cursor:pointer;transition:.2s;box-shadow:0 10px 25px rgba(33,160,56,.3);}
+.btn-primary:active{transform:scale(.97);}
+.btn-ghost{width:100%;height:50px;border-radius:16px;background:transparent;color:#94a3b8;border:1px solid rgba(255,255,255,.1);font-size:14px;font-weight:700;cursor:pointer;transition:.15s;}
+.btn-ghost:active{background:rgba(255,255,255,.05);}
+
+.hint{font-size:12.5px;color:#94a3b8;text-align:center;line-height:1.6;padding:0 8px;}
+.unbind-link{text-align:center;font-size:12px;color:#6b7280;padding:8px;cursor:pointer;text-decoration:underline;}
+.unbind-link:active{color:#94a3b8;}
+
+/* HISTORY */
+.history-header{
+  display:flex; align-items:center; gap:12px; padding:6px 4px 0;
+}
+.history-back{
+  width:40px; height:40px; border-radius:12px; border:1px solid rgba(255,255,255,.1);
+  background:rgba(255,255,255,.05); color:#fff; font-size:18px;
+  display:grid; place-items:center; cursor:pointer;
+}
+.history-title{font-size:16px; font-weight:900;}
+.history-sub{font-size:12px; color:#94a3b8; margin-top:2px;}
+
+.history-list{display:flex; flex-direction:column; gap:10px;}
+.history-card{
+  background:#0f172a; border:1px solid rgba(255,255,255,.08);
+  border-radius:18px; padding:16px;
+}
+.hc-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;}
+.hc-id{font-size:14px; font-weight:800;}
+.hc-time{font-size:12px; color:#94a3b8; margin-top:2px;}
+.hc-total{font-size:17px; font-weight:900; color:#21A038; text-align:right;}
+.hc-status{
+  display:inline-block; padding:3px 8px; border-radius:6px;
+  font-size:10.5px; font-weight:800; text-transform:uppercase;
+  margin-top:4px;
+}
+.hc-status.done{background:rgba(33,160,56,.15); color:#9be6a2;}
+.hc-status.cancelled{background:rgba(239,68,68,.15); color:#ff8a8d;}
+.hc-status.pending{background:rgba(201,138,75,.15); color:#f0c896;}
+.hc-items{
+  border-top:1px dashed rgba(255,255,255,.08);
+  padding-top:10px; margin-top:4px;
+  display:flex; flex-direction:column; gap:4px;
+}
+.hc-item{display:flex; justify-content:space-between; font-size:12.5px; color:#cbd5e1;}
+.hc-item-qty{color:#c98a4b; font-weight:800; margin-right:5px;}
+.hc-earned{
+  border-top:1px dashed rgba(255,255,255,.08);
+  padding-top:8px; margin-top:8px;
+  font-size:12px; color:#9be6a2; font-weight:700; text-align:center;
+}
+.history-empty{
+  text-align:center; padding:60px 20px; color:#94a3b8; font-size:14px;
+}
+.history-empty-icon{font-size:48px; margin-bottom:12px; opacity:.5;}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#1e293b;color:#fff;padding:12px 22px;border-radius:14px;font-size:13.5px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.5);z-index:200;opacity:0;transition:.3s;border:1px solid rgba(255,255,255,.1);max-width:calc(100vw - 40px);text-align:center;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="header-logo">☕</div>
+    <div>
+      <div class="header-title" id="headerTitle">Карта лояльности</div>
+      <div class="header-sub" id="headerSub">Coffee POS</div>
+    </div>
+  </div>
+
+  <!-- ЗАГРУЗКА -->
+  <div class="screen active" id="screenLoading">
+    <div class="center-screen">
+      <div class="big-icon wait">⏳</div>
+      <div class="big-title">Загрузка…</div>
+      <div class="big-sub">Проверяем вашу карту</div>
+    </div>
+  </div>
+
+  <!-- ОЖИДАНИЕ АКТИВАЦИИ -->
+  <div class="screen" id="screenWait">
+    <div class="center-screen">
+      <div class="big-icon wait">⏳</div>
+      <div class="big-title">Карта активируется</div>
+      <div class="big-sub">Совсем скоро на вашу почту придёт письмо со ссылкой и PIN-кодом.</div>
+      <div class="timer-value" id="waitTimer">60</div>
+      <div class="big-sub" style="font-size:12px">секунд до активации</div>
+    </div>
+  </div>
+
+  <!-- PIN -->
+  <div class="screen" id="screenPin">
+    <div class="pin-card">
+      <div class="pin-logo">🔒</div>
+      <div class="pin-title" id="pinTitle">Введите PIN-код</div>
+      <div class="pin-sub" id="pinSub">Из письма, которое пришло на почту</div>
+      <div class="pin-dots" id="pinDots">
+        <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+      </div>
+      <div class="keypad" id="pinKeypad"></div>
+      <div class="pin-error" id="pinError"></div>
+      <div class="pin-hint">PIN вводится один раз на устройстве. Потом можно включить Face ID / Touch ID (только по HTTPS).</div>
+    </div>
+  </div>
+
+  <!-- ВЫБОР: БИОМЕТРИЯ / PIN -->
+  <div class="screen" id="screenBioLogin">
+    <div class="pin-card">
+      <div class="pin-logo">🔐</div>
+      <div class="pin-title">Вход в карту</div>
+      <div class="pin-sub">Выберите способ входа</div>
+      <button class="btn-primary" onclick="tryBiometricLogin()">Face ID / Touch ID</button>
+      <button class="btn-ghost" style="margin-top:12px" onclick="showPinScreen()">Войти по PIN-коду</button>
+    </div>
+  </div>
+
+  <!-- ПРЕДЛОЖЕНИЕ ВКЛЮЧИТЬ БИОМЕТРИЮ -->
+  <div class="screen" id="screenBio">
+    <div class="pin-card">
+      <div class="pin-logo">🔐</div>
+      <div class="pin-title">Включить Face ID?</div>
+      <div class="pin-sub">Быстрый и безопасный вход в карту лояльности на этом устройстве</div>
+      <button class="btn-primary" onclick="enableBiometric()">Включить Face ID</button>
+      <button class="btn-ghost" style="margin-top:12px" onclick="skipBiometric()">Не сейчас</button>
+    </div>
+  </div>
+
+  <!-- КАРТА -->
+  <div class="screen" id="screenCard">
+    <div class="wallet-card">
+      <div class="wc-top">
+        <div class="wc-logo" id="shopLogo">Coffee POS</div>
+        <div class="wc-heart">💚</div>
+      </div>
+      <div class="wc-name" id="custName">—</div>
+      <div class="wc-bonus-label">Бонусов на счету</div>
+      <div class="wc-bonus" id="custBonus">0 ₽</div>
+    </div>
+
+    <div id="coffeeSection"></div>
+
+    <div class="qr-section">
+      <div class="qr-label">Покажите QR-код бариста</div>
+      <div class="qr-box" id="qrBox"></div>
+      <div class="qr-code" id="codeText">LOY-000000</div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-history" id="historyBtn">
+        <span>📋</span>
+        <span>История заказов</span>
+      </button>
+      <button class="btn-share" id="shareBtn"><span>📤</span><span>Поделиться картой</span></button>
+    </div>
+
+    <div class="hint">Покажите QR-код бариста для начисления или списания бонусов</div>
+    <div class="unbind-link" onclick="unbindDevice()">Отвязать это устройство</div>
+  </div>
+
+  <!-- ИСТОРИЯ -->
+  <div class="screen" id="screenHistory">
+    <div class="history-header">
+      <button class="history-back" onclick="closeHistory()">←</button>
+      <div>
+        <div class="history-title">📋 История заказов</div>
+        <div class="history-sub" id="historyCount">—</div>
+      </div>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => new Intl.NumberFormat('ru-RU').format(Math.round(n || 0)) + ' ₽';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+let code = null;
+let customerData = null;
+let deviceToken = null;
+let pin = '';
+let waitTimer = null;
+let refreshInterval = null;
+let shopName = 'Coffee POS';
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+function toast(text) {
+  const el = $('toast');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function isSecure() { return !!window.isSecureContext; }
+
+/* ===== БИОМЕТРИЯ ===== */
+async function isPlatformAuthAvailable() {
+  if (!window.PublicKeyCredential) return false;
+  try { return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); }
+  catch (e) { return false; }
+}
+
+async function registerBiometric() {
+  if (!isSecure()) { toast('Face ID работает только по HTTPS'); return false; }
+  try {
+    const cred = await navigator.credentials.create({
+      publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rp: { name: shopName, id: location.hostname },
+        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: code, displayName: 'Loyalty' },
+        pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+        timeout: 60000
+      }
+    });
+    if (!cred) return false;
+    const credId = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
+    localStorage.setItem('bio_cred_' + code, credId);
+    return true;
+  } catch (e) { console.warn('Biometric error:', e); return false; }
+}
+
+async function tryBiometric() {
+  if (!isSecure()) return false;
+  const credId = localStorage.getItem('bio_cred_' + code);
+  if (!credId) return false;
+  try {
+    const idBytes = Uint8Array.from(atob(credId), c => c.charCodeAt(0));
+    const assertion = await navigator.credentials.get({
+      publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        allowCredentials: [{ id: idBytes, type: 'public-key', transports: ['internal'] }],
+        userVerification: 'required', timeout: 60000
+      }
+    });
+    return !!assertion;
+  } catch (e) { return false; }
+}
+
+/* ===== СТАРТ ===== */
+async function init() {
+  try {
+    const s = await fetch('/api/settings').then(r => r.json());
+    shopName = s.shopName || 'Coffee POS';
+    $('shopLogo').textContent = shopName;
+    $('headerSub').textContent = shopName;
+  } catch (e) {}
+
+  code = new URLSearchParams(location.search).get('code') || localStorage.getItem('wallet_code');
+
+  if (!code) { showCodeInput(); return; }
+  localStorage.setItem('wallet_code', code);
+
+  deviceToken = localStorage.getItem('wallet_device_' + code);
+  const hasBio = !!localStorage.getItem('bio_cred_' + code);
+
+  if (deviceToken) {
+    // Есть сохранённый токен — показываем выбор способа входа
+    if (hasBio && isSecure()) {
+      showScreen('screenBioLogin');
+    } else {
+      // Без биометрии — сразу проверяем device-auth
+      const data = await tryDeviceAuth();
+      if (data) {
+        customerData = data;
+        renderCard();
+        showScreen('screenCard');
+        startRefreshLoop();
+      } else {
+        showPinScreen();
+      }
+    }
+    return;
+  }
+
+  showScreen('screenLoading');
+  checkStatus();
+}
+
+async function tryBiometricLogin() {
+  const bioOk = await tryBiometric();
+  if (!bioOk) {
+    showPinScreen();
+    return;
+  }
+  const data = await tryDeviceAuth();
+  if (data) {
+    customerData = data;
+    renderCard();
+    showScreen('screenCard');
+    startRefreshLoop();
+  } else {
+    showPinScreen();
+  }
+}
+
+function showCodeInput() {
+  showScreen('screenPin');
+  $('pinTitle').textContent = 'Введите код карты';
+  $('pinSub').textContent = 'Формат: LOY-XXXXXX';
+  $('pinDots').style.display = 'none';
+  $('pinKeypad').innerHTML = `
+    <input class="manual-input" id="codeInput" placeholder="LOY-123456" style="grid-column:1/-1">
+    <button class="manual-btn" style="grid-column:1/-1" onclick="submitCode()">Продолжить</button>`;
+  setTimeout(() => { const i = $('codeInput'); if (i) i.focus(); }, 80);
+  const inp = $('codeInput');
+  if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') submitCode(); });
+}
+
+function submitCode() {
+  const inp = $('codeInput');
+  if (!inp) return;
+  const val = inp.value.trim().toUpperCase();
+  if (!val) return;
+  code = val;
+  localStorage.setItem('wallet_code', code);
+  $('pinDots').style.display = 'flex';
+  $('pinTitle').textContent = 'Введите PIN-код';
+  $('pinSub').textContent = 'Из письма, которое пришло на почту';
+  showScreen('screenLoading');
+  checkStatus();
+}
+
+async function checkStatus() {
+  try {
+    const res = await fetch('/api/loyalty/status?code=' + encodeURIComponent(code));
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}));
+      showFatal(d.error || 'Карта не найдена');
+      return;
+    }
+    const data = await res.json();
+    if (data.activated) showPinScreen();
+    else showWaitScreen(data.waitSeconds || 60);
+  } catch (e) { showFatal('Нет связи с сервером'); }
+}
+
+function showFatal(text) {
+  showScreen('screenWait');
+  $('screenWait').innerHTML = `<div class="center-screen"><div class="big-icon error">✕</div><div class="big-title">Ошибка</div><div class="big-sub">${esc(text)}</div></div>`;
+}
+
+function showWaitScreen(seconds) {
+  showScreen('screenWait');
+  let left = Math.max(0, Math.ceil(seconds));
+  $('waitTimer').textContent = left;
+  clearInterval(waitTimer);
+  waitTimer = setInterval(() => {
+    left--;
+    $('waitTimer').textContent = Math.max(0, left);
+    if (left <= 0) { clearInterval(waitTimer); checkStatus(); }
+  }, 1000);
+}
+
+function showPinScreen() {
+  clearInterval(waitTimer);
+  pin = '';
+  updatePinDots();
+  $('pinError').textContent = '';
+  $('pinTitle').textContent = 'Введите PIN-код';
+  $('pinSub').textContent = 'Из письма, которое пришло на почту';
+  $('pinDots').style.display = 'flex';
+  renderKeypad();
+  showScreen('screenPin');
+}
+
+function renderKeypad() {
+  const keys = ['1','2','3','4','5','6','7','8','9','','0','del'];
+  $('pinKeypad').innerHTML = keys.map(k => {
+    if (k === '') return `<div class="key empty"></div>`;
+    if (k === 'del') return `<button class="key action" onclick="pressKey('del')">⌫</button>`;
+    return `<button class="key" onclick="pressKey('${k}')">${k}</button>`;
+  }).join('');
+}
+
+function pressKey(k) {
+  if (k === 'del') pin = pin.slice(0, -1);
+  else { if (pin.length >= 4) return; pin += k; }
+  updatePinDots();
+  $('pinError').textContent = '';
+  if (pin.length === 4) setTimeout(() => { if (pin.length === 4) verifyPin(); }, 250);
+}
+
+function updatePinDots() {
+  document.querySelectorAll('#pinDots .pin-dot').forEach((d, i) => {
+    d.classList.toggle('filled', i < pin.length);
+    d.classList.remove('err');
+  });
+}
+
+async function verifyPin() {
+  try {
+    const res = await fetch('/api/loyalty/verify', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, pin })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) { showPinError(data.error || 'Неверный PIN-код'); return; }
+    await afterPinSuccess(data);
+  } catch (e) { showPinError('Ошибка связи'); }
+}
+
+function showPinError(text) {
+  $('pinError').textContent = text;
+  document.querySelectorAll('#pinDots .pin-dot').forEach(d => { d.classList.remove('filled'); d.classList.add('err'); });
+  pin = '';
+  setTimeout(() => updatePinDots(), 600);
+}
+
+async function afterPinSuccess(data) {
+  deviceToken = data.deviceToken;
+  customerData = data;
+  localStorage.setItem('wallet_device_' + code, deviceToken);
+  const hasBio = !!localStorage.getItem('bio_cred_' + code);
+  // Предлагаем биометрию только если secure context и реально доступна
+  if (isSecure() && !hasBio && await isPlatformAuthAvailable()) {
+    showScreen('screenBio');
+    return;
+  }
+  renderCard();
+  showScreen('screenCard');
+  startRefreshLoop();
+}
+
+async function enableBiometric() {
+  const ok = await registerBiometric();
+  if (!ok) toast('Не удалось включить Face ID');
+  renderCard();
+  showScreen('screenCard');
+  startRefreshLoop();
+}
+
+function skipBiometric() {
+  renderCard();
+  showScreen('screenCard');
+  startRefreshLoop();
+}
+
+async function tryDeviceAuth() {
+  const token = localStorage.getItem('wallet_device_' + code);
+  if (!token) return null;
+  try {
+    const res = await fetch('/api/loyalty/device-auth', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, deviceToken: token })
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.ok ? data : null;
+  } catch (e) { return null; }
+}
+
+function renderCard() {
+  if (!customerData) return;
+  $('custName').textContent = customerData.name || customerData.firstName || 'Клиент';
+  $('custBonus').textContent = fmt(customerData.bonus || 0);
+  $('codeText').textContent = customerData.code;
+  renderCoffeeBlock(customerData.coffeeCount || 0, !!customerData.freeCoffeeAvailable);
+
+  const box = $('qrBox');
+  box.innerHTML = '';
+  if (typeof QRCode !== 'undefined') {
+    try {
+      new QRCode(box, {
+        text: customerData.code, width: 190, height: 190,
+        colorDark: '#000000', colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    } catch (e) { console.error(e); }
+  }
+}
+
+function renderCoffeeBlock(count, freeAvailable) {
+  const container = $('coffeeSection');
+  if (freeAvailable) {
+    container.innerHTML = `
+      <div class="free-banner">
+        <div class="fb-icon">🎉</div>
+        <div class="fb-title">Ваш кофе в подарок!</div>
+        <div class="fb-sub">Покажите QR-код бариста</div>
+      </div>`;
+    return;
+  }
+  const cups = [];
+  for (let i = 0; i < 7; i++) cups.push(`<div class="cup ${i < count ? 'filled' : ''}">☕</div>`);
+  const remaining = 7 - count;
+  const hint = count === 0 ? 'Начните копить кофе!' : `Ещё ${remaining} до подарка`;
+  container.innerHTML = `
+    <div class="coffee-block">
+      <div class="cb-header">
+        <div class="cb-title">🎁 7-й кофе в подарок</div>
+        <div class="cb-count">${count} / 7</div>
+      </div>
+      <div class="cb-cups">${cups.join('')}</div>
+      <div class="cb-hint">${hint}</div>
+    </div>`;
+}
+
+function startRefreshLoop() {
+  clearInterval(refreshInterval);
+  refreshInterval = setInterval(async () => {
+    if (document.hidden || !deviceToken) return;
+    const data = await tryDeviceAuth();
+    if (data) { customerData = { ...customerData, ...data }; renderCard(); }
+  }, 10000);
+}
+
+document.addEventListener('visibilitychange', async () => {
+  if (!document.hidden && deviceToken) {
+    const data = await tryDeviceAuth();
+    if (data) { customerData = { ...customerData, ...data }; renderCard(); }
+  }
+});
+
+/* ===== ИСТОРИЯ ЗАКАЗОВ ===== */
+$('historyBtn').addEventListener('click', openHistory);
+
+async function openHistory() {
+  showScreen('screenHistory');
+  $('historyList').innerHTML = `<div class="history-empty"><div class="history-empty-icon">⏳</div>Загрузка…</div>`;
+  try {
+    const res = await fetch('/api/loyalty/history?code=' + encodeURIComponent(code));
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || 'Ошибка');
+    renderHistory(data.orders || []);
+  } catch (e) {
+    $('historyList').innerHTML = `<div class="history-empty"><div class="history-empty-icon">⚠️</div>${esc(e.message || 'Не удалось загрузить')}</div>`;
+  }
+}
+
+function closeHistory() {
+  renderCard();
+  showScreen('screenCard');
+}
+
+function renderHistory(orders) {
+  $('historyCount').textContent = orders.length ? `${orders.length} заказов` : 'Пока пусто';
+  if (!orders.length) {
+    $('historyList').innerHTML = `<div class="history-empty"><div class="history-empty-icon">☕</div>Здесь появятся ваши заказы</div>`;
+    return;
+  }
+  $('historyList').innerHTML = orders.map(o => {
+    const stMap = { done: 'Выдан', cancelled: 'Отменён', pending: 'В работе', ready: 'Готов', cooking: 'Готовится' };
+    const stClass = o.status === 'done' ? 'done' : o.status === 'cancelled' ? 'cancelled' : 'pending';
+    const stLabel = stMap[o.status] || o.status;
+    return `
+      <div class="history-card">
+        <div class="hc-head">
+          <div>
+            <div class="hc-id">Заказ №${esc(o.id)}</div>
+            <div class="hc-time">${esc(o.time || '—')} · ${esc(o.paymentMethod || '—')}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="hc-total">${fmt(o.total)}</div>
+            <div class="hc-status ${stClass}">${stLabel}</div>
+          </div>
+        </div>
+        <div class="hc-items">
+          ${o.items.map(it => `
+            <div class="hc-item">
+              <div><span class="hc-item-qty">×${it.qty}</span>${esc(it.name)}</div>
+              <div>${fmt((it.price || 0) * it.qty)}</div>
+            </div>`).join('')}
+        </div>
+        ${o.earned ? `<div class="hc-earned">💚 Начислено: +${o.earned} бонусов</div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+/* ===== SHARE ===== */
+async function shareCard() {
+  if (!customerData) return;
+  const shareData = { title: shopName + ' — Карта лояльности', text: `Моя карта: ${customerData.code}` };
+  if (navigator.share) {
+    try {
+      const qrCanvas = document.querySelector('#qrBox canvas');
+      if (qrCanvas && navigator.canShare) {
+        const blob = await new Promise(r => qrCanvas.toBlob(r, 'image/png'));
+        if (blob) {
+          const file = new File([blob], `loyalty-${customerData.code}.png`, { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ ...shareData, files: [file] });
+            return;
+          }
+        }
+      }
+      await navigator.share(shareData);
+    } catch (e) { if (e.name !== 'AbortError') toast('Не удалось'); }
+  } else {
+    try { await navigator.clipboard.writeText(customerData.code); toast('Код скопирован: ' + customerData.code); }
+    catch (e) { toast('Код: ' + customerData.code); }
+  }
+}
+$('shareBtn').addEventListener('click', shareCard);
+
+async function unbindDevice() {
+  if (!confirm('Отвязать это устройство? При следующем входе потребуется PIN из письма.')) return;
+  try {
+    await fetch('/api/loyalty/unbind-device', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, deviceToken })
+    });
+  } catch (e) {}
+  localStorage.removeItem('wallet_device_' + code);
+  localStorage.removeItem('bio_cred_' + code);
+  customerData = null; deviceToken = null;
+  clearInterval(refreshInterval);
+  showPinScreen();
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw-loyalty.js').catch(() => {});
+  });
+}
+
+init();
+</script>
+</body>
+</html>

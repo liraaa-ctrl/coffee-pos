@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Администрация — Coffee POS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#171311;--panel:#231e1b;--card:#2c2522;--card2:#38302b;--line:#423832;--text:#ece6e1;--muted:#9e8a80;--caramel:#c98a4b;--caramel-d:#1d1306;--green:#4caf50;--red:#e5484d;--blue:#42a5f5;}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:14px;display:flex;flex-direction:column;overflow:hidden}
+button,input,select,textarea{font-family:inherit;outline:none}
+button{cursor:pointer;border:none}
+.topbar{height:64px;flex:0 0 64px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--line);background:var(--panel)}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:linear-gradient(135deg,var(--caramel),#8a5a2b);color:var(--caramel-d)}
+.brand-name{font-size:15px;font-weight:800}
+.brand-sub{font-size:11.5px;color:var(--muted)}
+.top-right{display:flex;align-items:center;gap:10px}
+.user-chip{font-size:12.5px;color:var(--muted);font-weight:600;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.tabs{display:flex;gap:4px;padding:0 24px;border-bottom:1px solid var(--line);background:var(--panel);flex:0 0 auto;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:14px 18px;background:transparent;color:var(--muted);font-weight:700;font-size:13.5px;border-bottom:3px solid transparent;transition:.15s;white-space:nowrap}
+.tab.active{color:var(--caramel);border-bottom-color:var(--caramel)}
+.content{flex:1;overflow-y:auto;padding:24px;scrollbar-width:thin;scrollbar-color:#423832 transparent}
+.content::-webkit-scrollbar{width:8px}
+.content::-webkit-scrollbar-thumb{background:#423832;border-radius:4px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.toolbar h2{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;margin:0}
+.toolbar-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.search{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--text);font-size:13px;min-width:220px}
+.btn{padding:10px 16px;border-radius:10px;font-weight:800;font-size:13px;transition:.15s;display:inline-flex;align-items:center;gap:7px}
+.btn-primary{background:linear-gradient(135deg,var(--caramel),#a06a34);color:var(--caramel-d)}
+.btn-ghost{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.btn-danger{background:rgba(229,72,77,.15);color:#ff8a8d;border:1px solid rgba(229,72,77,.35)}
+.btn-sm{padding:7px 11px;font-size:12px}
+.btn-success{background:rgba(76,175,80,.15);color:#9be6a2;border:1px solid rgba(76,175,80,.35)}
+.table-wrap{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:800;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+td{padding:13px 16px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(201,138,75,.04)}
+.td-actions{display:flex;gap:6px;justify-content:flex-end}
+.emoji-cell{font-size:20px}
+.price-cell{font-weight:800;color:var(--caramel)}
+.pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px}
+.pill-coffee{background:rgba(201,138,75,.15);color:var(--caramel)}
+.pill-drinks{background:rgba(66,165,245,.15);color:var(--blue)}
+.pill-bakery{background:rgba(76,175,80,.15);color:var(--green)}
+.pill-dessert{background:rgba(229,72,77,.15);color:#ff8a8d}
+.pill-food{background:rgba(158,138,128,.15);color:var(--muted)}
+.st-pending{background:rgba(201,138,75,.15);color:var(--caramel)}
+.st-cooking{background:rgba(66,165,245,.15);color:var(--blue)}
+.st-ready{background:rgba(76,175,80,.15);color:var(--green)}
+.st-done{background:rgba(158,138,128,.15);color:var(--muted)}
+.st-cancelled{background:rgba(229,72,77,.2);color:#ff8a8d}
+.loy-badge{display:inline-block;padding:3px 8px;border-radius:8px;background:rgba(76,175,80,.12);border:1px dashed rgba(76,175,80,.45);color:#9be6a2;font-family:ui-monospace,monospace;font-size:11.5px;font-weight:700;cursor:pointer}
+.empty-state{text-align:center;padding:50px 20px;color:var(--muted);font-size:14px}
+.sub-note{font-size:11.5px;color:var(--muted);margin-top:3px}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:24px}
+.stat-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.stat-label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:800;margin-bottom:8px}
+.stat-value{font-family:'Playfair Display',serif;font-size:30px;font-weight:700;color:var(--caramel)}
+.stat-sub{font-size:12px;color:var(--muted);margin-top:4px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid .full{grid-column:1/-1}
+.field-label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:800;margin-bottom:6px}
+.input,select.input,textarea.input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 13px;color:var(--text);font-size:14px;transition:.15s}
+.input:focus{border-color:var(--caramel);background:var(--card2)}
+.input::placeholder{color:#6b5d55}
+textarea.input{resize:vertical;min-height:70px;font-family:ui-monospace,monospace;font-size:13px}
+.checkbox-row{display:flex;align-items:center;gap:10px;padding:9px 0}
+.checkbox-row input{width:18px;height:18px;accent-color:var(--caramel)}
+.mod-row{display:flex;gap:8px;margin-bottom:8px;align-items:center}
+.mod-row .input{flex:1}
+.mod-row .mod-price{width:90px;flex:0 0 90px}
+.section-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px}
+.section-title{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;margin:0 0 16px;display:flex;align-items:center;gap:8px}
+.section-hint{font-size:12.5px;color:var(--muted);line-height:1.5;margin:-6px 0 16px}
+.overlay{position:fixed;inset:0;background:rgba(10,7,5,.75);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:.2s}
+.overlay.open{opacity:1;pointer-events:auto}
+.modal{width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 60px);overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;transform:translateY(14px) scale(.98);transition:.22s;scrollbar-width:thin}
+.overlay.open .modal{transform:none}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.modal-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:700}
+.close-btn{width:34px;height:34px;border-radius:10px;background:var(--card);color:var(--text);font-size:18px;display:grid;place-items:center;border:1px solid var(--line)}
+.modal-foot{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+#toasts{position:fixed;top:20px;right:20px;display:flex;flex-direction:column;gap:10px;z-index:200}
+.toast{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--caramel);border-radius:10px;padding:13px 18px;font-size:13px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:slideIn .25s ease}
+.toast.ok{border-left-color:var(--green)}
+.toast.err{border-left-color:var(--red)}
+@keyframes slideIn{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+.denied{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;padding:40px}
+.denied-icon{font-size:64px;margin-bottom:16px}
+.denied-title{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;margin-bottom:8px}
+.denied-sub{color:var(--muted);font-size:14px;margin-bottom:24px}
+.photo-upload{display:flex;gap:12px;align-items:center}
+.photo-preview{width:72px;height:72px;border-radius:12px;background:var(--card);border:1px dashed var(--line);display:grid;place-items:center;overflow:hidden;flex:0 0 72px;}
+.photo-preview img{width:100%;height:100%;object-fit:cover;}
+.photo-upload-btn{padding:9px 14px;border-radius:10px;background:var(--card2);color:var(--text);font-size:12.5px;font-weight:800;border:1px solid var(--line);cursor:pointer;}
+.photo-upload-btn input{display:none}
+.banner-edit-row{display:flex;gap:8px;align-items:center;margin-bottom:8px;background:var(--card);border-radius:12px;padding:8px;}
+.banner-edit-row .be-photo{width:56px;height:56px;border-radius:10px;background:var(--card2);overflow:hidden;flex:0 0 56px;display:grid;place-items:center;}
+.banner-edit-row .be-photo img{width:100%;height:100%;object-fit:cover;}
+.banner-edit-row .be-inputs{flex:1;display:flex;flex-direction:column;gap:6px;}
+.banner-edit-row .be-inputs input{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--text);font-size:12.5px;}
+/* MAIL */
+.mail-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.mail-tab{padding:8px 14px;border-radius:10px;background:var(--card);color:var(--muted);font-size:12.5px;font-weight:700;border:1px solid var(--line);cursor:pointer}
+.mail-tab.active{background:var(--caramel);color:var(--caramel-d);border-color:var(--caramel)}
+.mail-list{display:flex;flex-direction:column;gap:6px}
+.mail-item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;transition:.15s;display:flex;gap:12px;align-items:flex-start}
+.mail-item:hover{background:var(--card2)}
+.mail-item.unread{border-left:3px solid var(--caramel);}
+.mail-dir{font-size:18px;flex-shrink:0}
+.mail-info{flex:1;min-width:0}
+.mail-subject{font-size:14px;font-weight:800;color:var(--text);margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mail-from{font-size:12px;color:var(--muted)}
+.mail-date{font-size:11px;color:var(--muted);white-space:nowrap}
+.mail-view{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.mail-view-head{margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.mail-view-subject{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;margin-bottom:8px}
+.mail-view-meta{font-size:12.5px;color:var(--muted);line-height:1.6}
+.mail-view-body{background:var(--bg);border-radius:12px;padding:16px;font-size:13.5px;line-height:1.6;overflow-x:auto}
+.mail-reply{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+/* ACCESS */
+.access-banner{background:rgba(229,72,77,.12);border:1px solid rgba(229,72,77,.4);border-radius:14px;padding:16px 20px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.access-banner.on{background:rgba(76,175,80,.12);border-color:rgba(76,175,80,.4)}
+.access-banner .ab-title{font-size:15px;font-weight:900;margin-bottom:4px}
+.access-banner .ab-sub{font-size:12.5px;color:var(--muted);line-height:1.4}
+.device-online{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);margin-right:6px}
+.device-offline{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--muted);margin-right:6px}
+.device-blocked{background:rgba(229,72,77,.2)!important}
+@media(max-width:720px){.form-grid{grid-template-columns:1fr}.content{padding:16px}.topbar{padding:0 14px}.tabs{padding:0 14px}}
+</style>
+</head>
+<body>
+<div id="toasts"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">⚙️</div>
+    <div><div class="brand-name">Администрация</div><div class="brand-sub">Coffee POS · управление</div></div>
+  </div>
+  <div class="top-right">
+    <div class="user-chip" id="userChip">—</div>
+    <button class="btn btn-ghost btn-sm" onclick="backToPos()">← В кассу</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-tab="overview" onclick="switchTab('overview')">Обзор</button>
+  <button class="tab" data-tab="products" onclick="switchTab('products')">Товары</button>
+  <button class="tab" data-tab="promos" onclick="switchTab('promos')">Промокоды</button>
+  <button class="tab" data-tab="customers" onclick="switchTab('customers')">Клиенты</button>
+  <button class="tab" data-tab="orders" onclick="switchTab('orders')">История</button>
+  <button class="tab" data-tab="users" onclick="switchTab('users')">Сотрудники</button>
+  <button class="tab" data-tab="ads" onclick="switchTab('ads')">Реклама</button>
+  <button class="tab" data-tab="mail" onclick="switchTab('mail')">📧 Почта</button>
+  <button class="tab" data-tab="devices" onclick="switchTab('devices')">📱 Устройства</button>
+  <button class="tab" data-tab="settings" onclick="switchTab('settings')">Настройки</button>
+</nav>
+
+<main class="content" id="content"><div class="empty-state">Загрузка…</div></main>
+
+<div class="overlay" id="productModal"><div class="modal">
+  <div class="modal-head"><div class="modal-title" id="productModalTitle">Товар</div><button class="close-btn" onclick="closeModal('productModal')">×</button></div>
+  <div class="form-grid">
+    <div class="full"><label class="field-label">Название</label><input class="input" id="pName"></div>
+    <div><label class="field-label">Категория</label><select class="input" id="pCat"><option value="coffee">☕ Кофе</option><option value="drinks">🥤 Напитки</option><option value="bakery">🥐 Выпечка</option><option value="dessert">🍰 Десерты</option><option value="food">🥪 Еда</option></select></div>
+    <div><label class="field-label">Цена, ₽</label><input class="input" id="pPrice" type="number" min="0" step="1"></div>
+    <div><label class="field-label">Иконка</label><input class="input" id="pIcon" maxlength="4"></div>
+    <div class="full"><label class="field-label">Добавки</label><div id="modList"></div><button class="btn btn-ghost btn-sm" type="button" onclick="addModRow()">+ Добавка</button></div>
+  </div>
+  <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('productModal')">Отмена</button><button class="btn btn-primary" onclick="saveProduct()">Сохранить</button></div>
+</div></div>
+
+<div class="overlay" id="promoModal"><div class="modal" style="width:440px">
+  <div class="modal-head"><div class="modal-title">Промокод</div><button class="close-btn" onclick="closeModal('promoModal')">×</button></div>
+  <div class="form-grid">
+    <div class="full"><label class="field-label">Код</label><input class="input" id="prCode" style="text-transform:uppercase"></div>
+    <div><label class="field-label">Тип</label><select class="input" id="prType"><option value="percent">Процент</option><option value="fixed">Фикс. сумма</option></select></div>
+    <div><label class="field-label">Значение</label><input class="input" id="prValue" type="number"></div>
+  </div>
+  <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('promoModal')">Отмена</button><button class="btn btn-primary" onclick="savePromo()">Сохранить</button></div>
+</div></div>
+
+<div class="overlay" id="customerModal"><div class="modal">
+  <div class="modal-head"><div class="modal-title" id="customerModalTitle">Клиент</div><button class="close-btn" onclick="closeModal('customerModal')">×</button></div>
+  <div class="form-grid">
+    <div><label class="field-label">Телефон *</label><input class="input" id="cPhone"></div>
+    <div><label class="field-label">Имя</label><input class="input" id="cName"></div>
+    <div class="full"><label class="field-label">Email</label><input class="input" id="cEmail" type="email"></div>
+    <div><label class="field-label">Бонусы, ₽</label><input class="input" id="cBonus" type="number"></div>
+    <div><label class="field-label">Код лояльности</label><input class="input" id="cLoyaltyCode"></div>
+  </div>
+  <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('customerModal')">Отмена</button><button class="btn btn-primary" onclick="saveCustomer()">Сохранить</button></div>
+</div></div>
+
+<div class="overlay" id="userModal"><div class="modal" style="width:440px">
+  <div class="modal-head"><div class="modal-title" id="userModalTitle">Сотрудник</div><button class="close-btn" onclick="closeModal('userModal')">×</button></div>
+  <div class="form-grid">
+    <div><label class="field-label">Логин</label><input class="input" id="uUsername"></div>
+    <div><label class="field-label">Пароль</label><input class="input" id="uPassword" type="password"></div>
+    <div><label class="field-label">Имя</label><input class="input" id="uName"></div>
+    <div><label class="field-label">Роль</label><select class="input" id="uRole"><option value="barista">Бариста</option><option value="admin">Админ</option></select></div>
+  </div>
+  <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('userModal')">Отмена</button><button class="btn btn-primary" onclick="saveUser()">Сохранить</button></div>
+</div></div>
+
+<div class="overlay" id="refundModal"><div class="modal" style="width:440px">
+  <div class="modal-head"><div class="modal-title">Возврат средств</div><button class="close-btn" onclick="closeModal('refundModal')">×</button></div>
+  <div id="refundContent"></div>
+</div></div>
+
+<div class="overlay" id="mailViewModal"><div class="modal" style="width:640px">
+  <div class="modal-head"><div class="modal-title" id="mailViewTitle">Письмо</div><button class="close-btn" onclick="closeModal('mailViewModal')">×</button></div>
+  <div id="mailViewContent"></div>
+</div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let state = {
+  token: null, user: null,
+  products: [], promos: [], customers: [], orders: [], users: [],
+  settings: {}, shift: null, activeBreak: null,
+  emails: [], broadcasts: [], templates: {}, devices: [], accessClosed: false,
+  activeTab: 'overview', search: '', orderFilter: 'all',
+  mailDir: 'all', mailSearch: '',
+  editingProduct: null, editingCustomer: null, editingUser: null,
+  refundOrderId: null, currentMail: null,
+  templateKey: 'loyaltyActivation'
+};
+const fmt = n => new Intl.NumberFormat('ru-RU').format(Math.round(n || 0));
+const money = n => fmt(n) + ' ₽';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const fmtTime = ms => { if (!ms) return '—'; const d = new Date(ms); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
+const fmtDate = ms => { if (!ms) return '—'; const d = new Date(ms); return String(d.getDate()).padStart(2,'0') + '.' + String(d.getMonth()+1).padStart(2,'0') + '.' + d.getFullYear() + ' ' + fmtTime(ms); };
+
+function toast(text, type = '') {
+  const el = document.createElement('div'); el.className = 'toast ' + type; el.textContent = text;
+  $('toasts').appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 300); }, 2800);
+}
+async function api(url, opts = {}) {
+  if (state.token) opts.headers = { ...(opts.headers || {}), 'Authorization': state.token };
+  if (opts.body && typeof opts.body !== 'string') { opts.body = JSON.stringify(opts.body); opts.headers = { ...(opts.headers || {}), 'Content-Type': 'application/json' }; }
+  const res = await fetch(url, opts);
+  const ct = res.headers.get('content-type') || '';
+  let data = null;
+  if (ct.includes('application/json')) data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error((data && (data.error || data.message)) || `Ошибка ${res.status}`);
+  return data ?? { ok: true };
+}
+function initAuth() { try { const raw = localStorage.getItem('pos_token'); if (!raw) return false; const parsed = JSON.parse(raw); state.token = parsed.token; state.user = parsed.user; return !!state.token; } catch (e) { return false; } }
+function backToPos() { try { if (window.parent && window.parent.document) { const ov = window.parent.document.getElementById('adminOverlay'); if (ov) { ov.classList.remove('open'); return; } } } catch (e) {} location.href = '/'; }
+function showDenied() { $('content').innerHTML = `<div class="denied"><div class="denied-icon">🔒</div><div class="denied-title">Доступ запрещён</div><div class="denied-sub">Только для администратора.</div><button class="btn btn-primary" onclick="backToPos()">← В кассу</button></div>`; }
+
+async function loadAll() {
+  const [products, promos, customers, orders, settings, users, shift, activeBreak, emails, broadcasts, templates, devices, access] = await Promise.all([
+    api('/api/products').catch(() => []), api('/api/promos').catch(() => []),
+    api('/api/customers').catch(() => []), api('/api/orders').catch(() => []),
+    api('/api/settings').catch(() => ({})), api('/api/admin/users').catch(() => []),
+    api('/api/shift').catch(() => null), api('/api/break').catch(() => null),
+    api('/api/admin/emails').catch(() => []), api('/api/admin/broadcasts').catch(() => []),
+    api('/api/admin/templates').catch(() => ({})), api('/api/admin/devices').catch(() => []),
+    api('/api/admin/access').catch(() => ({ closed: false }))
+  ]);
+  state.products = Array.isArray(products) ? products : [];
+  state.promos = Array.isArray(promos) ? promos : [];
+  state.customers = Array.isArray(customers) ? customers : [];
+  state.orders = Array.isArray(orders) ? orders : [];
+  state.users = Array.isArray(users) ? users : [];
+  state.settings = normalizeSettings(settings);
+  state.shift = shift || null; state.activeBreak = activeBreak || null;
+  state.emails = Array.isArray(emails) ? emails : [];
+  state.broadcasts = Array.isArray(broadcasts) ? broadcasts : [];
+  state.templates = templates || {};
+  state.devices = Array.isArray(devices) ? devices : [];
+  state.accessClosed = !!(access && access.closed);
+}
+function normalizeSettings(s) { if (!s) return {}; if (Array.isArray(s)) { const o = {}; s.forEach(i => { if (i && i.key) o[i.key] = i.value; }); return o; } if (!s.smtp) s.smtp = { host:'', port:587, secure:false, user:'', pass:'', from:'' }; if (!Array.isArray(s.ads)) s.ads = []; return s; }
+
+function switchTab(tab) { state.activeTab = tab; document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab)); renderTab(); }
+function renderTab() {
+  const c = $('content');
+  switch (state.activeTab) {
+    case 'overview': c.innerHTML = renderOverview(); break;
+    case 'products': c.innerHTML = renderProducts(); break;
+    case 'promos': c.innerHTML = renderPromos(); break;
+    case 'customers': c.innerHTML = renderCustomers(); break;
+    case 'orders': c.innerHTML = renderOrders(); break;
+    case 'users': c.innerHTML = renderUsers(); break;
+    case 'ads': c.innerHTML = renderAds(); break;
+    case 'mail': c.innerHTML = renderMail(); break;
+    case 'devices': c.innerHTML = renderDevices(); break;
+    case 'settings': c.innerHTML = renderSettings(); break;
+  }
+}
+
+function renderOverview() {
+  const totalRevenue = state.orders.filter(o => o.status !== 'cancelled').reduce((s, o) => s + (Number(o.total) || 0), 0);
+  const cancelled = state.orders.filter(o => o.status === 'cancelled');
+  const avgCheck = state.orders.length ? totalRevenue / state.orders.length : 0;
+  const lastOrders = [...state.orders].slice(-8).reverse();
+  return `
+    <div class="toolbar"><h2>Обзор</h2><div class="toolbar-actions"><button class="btn btn-ghost btn-sm" onclick="refreshAll()">↻ Обновить</button></div></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Выручка</div><div class="stat-value">${money(totalRevenue)}</div><div class="stat-sub">${state.orders.length} заказов</div></div>
+      <div class="stat-card"><div class="stat-label">Средний чек</div><div class="stat-value">${money(avgCheck)}</div><div class="stat-sub">по всем</div></div>
+      <div class="stat-card"><div class="stat-label">Отменено</div><div class="stat-value">${cancelled.length}</div><div class="stat-sub">заказов</div></div>
+      <div class="stat-card"><div class="stat-label">Товаров</div><div class="stat-value">${state.products.length}</div><div class="stat-sub">${state.promos.length} промокодов</div></div>
+      <div class="stat-card"><div class="stat-label">Клиентов</div><div class="stat-value">${state.customers.length}</div><div class="stat-sub">в базе</div></div>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>№</th><th>Время</th><th>Клиент</th><th>Статус</th><th>Оплата</th><th style="text-align:right">Сумма</th></tr></thead>
+      <tbody>${lastOrders.map(o => {
+        const st = o.status === 'cancelled' ? 'st-cancelled' : o.status === 'done' ? 'st-done' : o.status === 'ready' ? 'st-ready' : o.status === 'cooking' ? 'st-cooking' : 'st-pending';
+        const lbl = o.status === 'cancelled' ? 'Отменён' : o.status === 'done' ? 'Выдан' : o.status === 'ready' ? 'Готов' : o.status === 'cooking' ? 'Готовится' : 'Ожидает';
+        return `<tr><td><b>${esc(o.id)}</b></td><td>${esc(o.time || '—')}</td><td>${esc(o.customerName || 'Гость')}</td><td><span class="pill ${st}">${lbl}</span></td><td>${esc((o.payment && o.payment.method) || '—')}</td><td style="text-align:right" class="price-cell">${money(o.total)}</td></tr>`;
+      }).join('') || `<tr><td colspan="6"><div class="empty-state">Заказов нет</div></td></tr>`}</tbody>
+    </table></div>`;
+}
+
+function renderProducts() {
+  const q = state.search.toLowerCase();
+  const list = state.products.filter(p => !q || (p.name || '').toLowerCase().includes(q) || (p.cat || '').toLowerCase().includes(q));
+  return `
+    <div class="toolbar"><h2>Товары</h2><div class="toolbar-actions">
+      <input class="search" id="searchInput" placeholder="Поиск…" value="${esc(state.search)}" oninput="onSearch(this.value)">
+      <button class="btn btn-primary" onclick="openProductModal()">+ Добавить</button>
+    </div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th></th><th>Название</th><th>Категория</th><th>Цена</th><th>Добавки</th><th style="text-align:right">Действия</th></tr></thead>
+      <tbody>${list.map(p => `<tr>
+        <td class="emoji-cell">${esc(p.icon || '🍽')}</td>
+        <td><b>${esc(p.name)}</b></td>
+        <td><span class="pill pill-${esc(p.cat)}">${esc(p.cat)}</span></td>
+        <td class="price-cell">${money(p.price)}</td>
+        <td>${(p.modifiers || []).length ? (p.modifiers || []).map(m => esc(m.name)).join(', ') : '<span style="color:var(--muted)">—</span>'}</td>
+        <td><div class="td-actions"><button class="btn btn-ghost btn-sm" onclick="openProductModal(${p.id})">✎</button><button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id})">🗑</button></div></td>
+      </tr>`).join('') || `<tr><td colspan="6"><div class="empty-state">Товаров нет</div></td></tr>`}</tbody>
+    </table></div>`;
+}
+function onSearch(v) { state.search = v; if (state.activeTab === 'products') { const pos = $('searchInput') ? $('searchInput').selectionStart : null; $('content').innerHTML = renderProducts(); const inp = $('searchInput'); if (inp) { inp.focus(); if (pos !== null) inp.setSelectionRange(pos, pos); } } }
+function addModRow(name = '', price = '') { const wrap = $('modList'); const empty = wrap.querySelector('.mod-empty'); if (empty) empty.remove(); const row = document.createElement('div'); row.className = 'mod-row'; row.innerHTML = `<input class="input mod-name" placeholder="Название" value="${esc(name)}"><input class="input mod-price" type="number" min="0" step="1" placeholder="₽" value="${price !== '' ? esc(price) : ''}"><button class="btn btn-danger btn-sm" type="button">✕</button>`; row.querySelector('button').onclick = () => { row.remove(); refreshModEmpty(); }; wrap.appendChild(row); }
+function refreshModEmpty() { const wrap = $('modList'); if (!wrap.querySelector('.mod-row')) wrap.innerHTML = '<div class="mod-empty" style="font-size:12px;color:var(--muted);padding:6px 0">Нет добавок</div>'; }
+function collectMods() { return [...$('modList').querySelectorAll('.mod-row')].map(r => ({ name: r.querySelector('.mod-name').value.trim(), price: Number(r.querySelector('.mod-price').value) || 0 })).filter(m => m.name); }
+function openProductModal(id = null) { const p = id ? state.products.find(x => x.id == id) : null; state.editingProduct = p ? { ...p } : { cat: 'coffee', icon: '☕', modifiers: [] }; $('productModalTitle').textContent = p ? 'Редактировать' : 'Новый товар'; $('pName').value = p ? p.name : ''; $('pCat').value = p ? p.cat : 'coffee'; $('pPrice').value = p ? p.price : ''; $('pIcon').value = p ? (p.icon || '') : '☕'; $('modList').innerHTML = ''; const mods = p && Array.isArray(p.modifiers) ? p.modifiers : []; if (mods.length) mods.forEach(m => addModRow(m.name || '', m.price || '')); else refreshModEmpty(); openModal('productModal'); setTimeout(() => $('pName').focus(), 100); }
+async function saveProduct() {
+  const name = $('pName').value.trim(); const cat = $('pCat').value; const price = Number($('pPrice').value); const icon = $('pIcon').value.trim() || '🍽'; const modifiers = collectMods();
+  if (!name) return toast('Введите название', 'err'); if (!price || price <= 0) return toast('Введите цену', 'err');
+  const base = state.editingProduct || {}; const payload = { ...base, name, cat, price, icon, modifiers };
+  try { if (payload.id) await api(`/api/admin/products/${payload.id}`, { method: 'PUT', body: payload }); else await api('/api/admin/products', { method: 'POST', body: payload }); toast('Сохранено', 'ok'); closeModal('productModal'); await refreshAll(); } catch (e) { toast(e.message, 'err'); }
+}
+async function deleteProduct(id) { if (!confirm('Удалить?')) return; try { await api(`/api/admin/products/${id}`, { method: 'DELETE' }); toast('Удалён', 'ok'); await refreshAll(); } catch (e) { toast(e.message, 'err'); } }
+
+function renderPromos() {
+  return `<div class="toolbar"><h2>Промокоды</h2><div class="toolbar-actions"><button class="btn btn-primary" onclick="openPromoModal()">+ Добавить</button></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Код</th><th>Тип</th><th>Значение</th><th style="text-align:right">Действия</th></tr></thead>
+    <tbody>${state.promos.map(p => `<tr><td><b>${esc(p.code || p.id)}</b></td><td>${p.type === 'percent' ? 'Процент' : 'Фикс. сумма'}</td><td class="price-cell">${p.type === 'percent' ? esc(p.value) + '%' : money(p.value)}</td><td><div class="td-actions"><button class="btn btn-danger btn-sm" onclick="deletePromo('${esc(p.code || p.id)}')">🗑</button></div></td></tr>`).join('') || `<tr><td colspan="4"><div class="empty-state">Нет промокодов</div></td></tr>`}</tbody></table></div>`;
+}
+function openPromoModal() { $('prCode').value = ''; $('prType').value = 'percent'; $('prValue').value = ''; openModal('promoModal'); setTimeout(() => $('prCode').focus(), 100); }
+async function savePromo() { const code = $('prCode').value.trim().toUpperCase(); const type = $('prType').value; const value = Number($('prValue').value); if (!code) return toast('Введите код', 'err'); if (!value || value <= 0) return toast('Введите значение', 'err'); try { await api('/api/admin/promos', { method: 'POST', body: { code, type, value } }); toast('Добавлен', 'ok'); closeModal('promoModal'); await refreshAll(); } catch (e) { toast(e.message, 'err'); } }
+async function deletePromo(code) { if (!confirm(`Удалить «${code}»?`)) return; try { await api(`/api/admin/promos/${encodeURIComponent(code)}`, { method: 'DELETE' }); toast('Удалён', 'ok'); await refreshAll(); } catch (e) { toast(e.message, 'err'); } }
+
+function renderCustomers() {
+  return `<div class="toolbar"><h2>Клиенты</h2><div class="toolbar-actions"><button class="btn btn-primary" onclick="openCustomerModal()">+ Добавить</button></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Телефон</th><th>Имя</th><th>Email</th><th>Код</th><th>Бонусы</th><th>Кофе</th><th>ОС</th><th style="text-align:right">Действия</th></tr></thead>
+    <tbody>${state.customers.map(c => `<tr>
+      <td><b>${esc(c.phone || c.id)}</b></td>
+      <td>${esc(c.name || '—')}</td>
+      <td>${c.email ? esc(c.email) : '<span style="color:var(--muted)">—</span>'}</td>
+      <td>${c.loyaltyCode ? `<span class="loy-badge" onclick="copyCode('${esc(c.loyaltyCode)}')">${esc(c.loyaltyCode)}</span>` : '—'}</td>
+      <td class="price-cell">${fmt(c.bonus || 0)}</td>
+      <td>${c.freeCoffeeAvailable ? '<span style="color:var(--green);font-weight:800">🎁</span>' : `${c.coffeeCount || 0}/7`}</td>
+      <td>${esc(c.os || '—')}</td>
+      <td><div class="td-actions"><button class="btn btn-ghost btn-sm" onclick="openCustomerModal('${esc(String(c.id))}')">✎</button><button class="btn btn-danger btn-sm" onclick="deleteCustomer('${esc(String(c.id))}')">🗑</button></div></td>
+    </tr>`).join('') || `<tr><td colspan="8"><div class="empty-state">Клиентов нет</div></td></tr>`}</tbody></table></div>`;
+}
+function copyCode(code) { if (navigator.clipboard) navigator.clipboard.writeText(code).then(() => toast('Скопировано: ' + code, 'ok')).catch(() => {}); else toast(code); }
+function openCustomerModal(id = null) { const c = id ? state.customers.find(x => String(x.id) === String(id)) : null; state.editingCustomer = c ? { ...c } : {}; $('customerModalTitle').textContent = c ? 'Редактировать' : 'Новый клиент'; $('cPhone').value = c ? (c.phone || '') : ''; $('cName').value = c ? (c.name || '') : ''; $('cEmail').value = c ? (c.email || '') : ''; $('cBonus').value = c ? (c.bonus || 0) : 0; $('cLoyaltyCode').value = c ? (c.loyaltyCode || '') : ''; openModal('customerModal'); setTimeout(() => $('cPhone').focus(), 100); }
+async function saveCustomer() {
+  const phone = $('cPhone').value.trim(); const name = $('cName').value.trim(); const email = $('cEmail').value.trim(); const bonus = Number($('cBonus').value) || 0; const loyaltyCode = $('cLoyaltyCode').value.trim();
+  if (!phone) return toast('Введите телефон', 'err');
+  const base = state.editingCustomer || {}; const payload = { ...base, phone, name, email, bonus };
+  if (loyaltyCode) payload.loyaltyCode = loyaltyCode;
+  try { if (payload.id) await api(`/api/admin/customers/${encodeURIComponent(payload.id)}`, { method: 'PUT', body: payload }); else await api('/api/admin/customers', { method: 'POST', body: payload }); toast('Сохранено', 'ok'); closeModal('customerModal'); await refreshAll(); } catch (e) { toast(e.message, 'err'); }
+}
+async function deleteCustomer(id) { if (!confirm('Удалить?')) return; try { await api(`/api/admin/customers/${encodeURIComponent(id)}`, { method: 'DELETE' }); toast('Удалён', 'ok'); await refreshAll(); } catch (e) { toast(e.message, 'err'); } }
+
+function renderOrders() {
+  const filter = state.orderFilter;
+  let list = [...state.orders].reverse();
+  if (filter !== 'all') list = list.filter(o => o.status === filter);
+  const counts = { all: state.orders.length, done: state.orders.filter(o => o.status === 'done').length, cancelled: state.orders.filter(o => o.status === 'cancelled').length, pending: state.orders.filter(o => ['pending', 'pending-payment', 'cooking', 'ready'].includes(o.status)).length };
+  return `
+    <div class="toolbar"><h2>История заказов</h2><div class="toolbar-actions"><button class="btn btn-ghost btn-sm" onclick="refreshAll()">↻ Обновить</button></div></div>
+    <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+      <button class="btn ${filter === 'all' ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="setOrderFilter('all')">Все (${counts.all})</button>
+      <button class="btn ${filter === 'done' ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="setOrderFilter('done')">Выданные (${counts.done})</button>
+      <button class="btn ${filter === 'cancelled' ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="setOrderFilter('cancelled')">Отменённые (${counts.cancelled})</button>
+      <button class="btn ${filter === 'pending' ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="setOrderFilter('pending')">В работе (${counts.pending})</button>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>№</th><th>Время</th><th>Клиент</th><th>Позиции</th><th>Оплата</th><th>Статус</th><th style="text-align:right">Сумма</th><th style="text-align:right">Возврат</th></tr></thead>
+    <tbody>${list.map(o => {
+      const st = o.status === 'cancelled' ? 'st-cancelled' : o.status === 'done' ? 'st-done' : o.status === 'ready' ? 'st-ready' : o.status === 'cooking' ? 'st-cooking' : 'st-pending';
+      const lbl = o.status === 'cancelled' ? 'Отменён' : o.status === 'done' ? 'Выдан' : o.status === 'ready' ? 'Готов' : o.status === 'cooking' ? 'Готовится' : 'Ожидает';
+      const isCancelled = o.status === 'cancelled';
+      const canRefund = isCancelled && !o.refund;
+      const refundBlock = o.refund ? `<div style="color:#9be6a2;font-weight:800;font-size:12px;">✓ ${esc(o.refund.description)}</div><div class="sub-note">${esc(fmtDate(new Date(o.refund.date).getTime()))}</div>` : canRefund ? `<button class="btn btn-danger btn-sm" onclick="openRefundModal('${esc(String(o.id))}')">Возврат</button>` : '<span style="color:var(--muted)">—</span>';
+      const paymentStr = o.payment && o.payment.method ? o.payment.method : '—';
+      const cardInfo = o.payment && o.payment.card ? ` ••${String(o.payment.card).slice(-4)}` : '';
+      const tipInfo = o.tip ? `<div class="sub-note">чаевые: ${money(o.tip)}</div>` : '';
+      return `<tr><td><b>${esc(o.id)}</b></td><td>${esc(o.time || '—')}</td><td>${esc(o.customerName || 'Гость')}</td><td style="max-width:220px;color:var(--muted);font-size:12px;">${(o.items || []).map(it => `${esc(it.name)} ×${it.qty || it.quantity || 1}`).join(', ') || '—'}</td><td>${esc(paymentStr)}${cardInfo}${tipInfo}</td><td><span class="pill ${st}">${lbl}</span></td><td style="text-align:right" class="price-cell">${money(o.total)}</td><td style="text-align:right;min-width:140px">${refundBlock}</td></tr>`;
+    }).join('') || `<tr><td colspan="8"><div class="empty-state">Заказов нет</div></td></tr>`}</tbody></table></div>`;
+}
+function setOrderFilter(f) { state.orderFilter = f; renderTab(); }
+
+function openRefundModal(orderId) {
+  const o = state.orders.find(x => String(x.id) === String(orderId)); if (!o) return;
+  state.refundOrderId = o.id;
+  const total = Number(o.total) || 0; const bonus = Math.floor(total / 2);
+  const hasLoyalty = !!o.loyaltyId;
+  const paymentMethod = String((o.payment && o.payment.method) || '');
+  const paidByCard = /карт|сбп/i.test(paymentMethod);
+  $('refundContent').innerHTML = `
+    <div style="text-align:center;margin-bottom:20px;">
+      <div style="font-size:14px;color:var(--muted);margin-bottom:6px;">Заказ №${esc(o.id)}</div>
+      <div style="font-size:32px;font-weight:900;color:var(--caramel);font-family:'Playfair Display',serif;">${money(total)}</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;">${esc(o.customerName || 'Гость')} · ${esc(paymentMethod)}</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button class="btn btn-ghost" style="width:100%;min-height:72px;justify-content:flex-start;padding:16px 20px;" onclick="doRefund('cash')">
+        <span style="font-size:26px;">💵</span>
+        <div style="text-align:left;flex:1;"><div style="font-size:15px;font-weight:800;">Наличными</div><div style="font-size:12.5px;color:var(--muted);margin-top:2px;">Полный возврат: ${money(total)}</div></div>
+      </button>
+      <button class="btn btn-ghost" style="width:100%;min-height:72px;justify-content:flex-start;padding:16px 20px;${paidByCard ? '' : 'opacity:.4;cursor:not-allowed;'}" ${paidByCard ? 'onclick="doRefund(\'card\')"' : 'disabled'}>
+        <span style="font-size:26px;">💳</span>
+        <div style="text-align:left;flex:1;"><div style="font-size:15px;font-weight:800;">На карту</div><div style="font-size:12.5px;color:var(--muted);margin-top:2px;">${paidByCard ? `Полный возврат: ${money(total)}` : 'Заказ оплачен не картой'}</div></div>
+      </button>
+      <button class="btn btn-ghost" style="width:100%;min-height:72px;justify-content:flex-start;padding:16px 20px;${hasLoyalty ? '' : 'opacity:.4;cursor:not-allowed;'}" ${hasLoyalty ? 'onclick="doRefund(\'bonus\')"' : 'disabled'}>
+        <span style="font-size:26px;">💚</span>
+        <div style="text-align:left;flex:1;"><div style="font-size:15px;font-weight:800;">Бонусами на счёт</div><div style="font-size:12.5px;color:var(--muted);margin-top:2px;">${hasLoyalty ? `50% от суммы: ${money(bonus)}` : 'Нет карты лояльности'}</div></div>
+      </button>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('refundModal')">Отмена</button></div>`;
+  openModal('refundModal');
+}
+async function doRefund(method) {
+  const id = state.refundOrderId; if (!id) return;
+  const labels = { cash: 'наличными', card: 'на карту', bonus: 'бонусами' };
+  if (!confirm(`Выполнить возврат ${labels[method] || method}?`)) return;
+  try { const res = await api(`/api/orders/${encodeURIComponent(id)}/refund`, { method: 'POST', body: { method, by: state.user ? state.user.name : 'Админ' } }); toast('Возврат выполнен: ' + res.refund.description, 'ok'); closeModal('refundModal'); await refreshAll(); } catch (e) { toast(e.message || 'Ошибка', 'err'); }
+}
+
+function renderUsers() {
+  return `<div class="toolbar"><h2>Сотрудники</h2><div class="toolbar-actions"><button class="btn btn-primary" onclick="openUserModal()">+ Добавить</button></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Логин</th><th>Имя</th><th>Роль</th><th style="text-align:right">Действия</th></tr></thead>
+    <tbody>${state.users.map(u => `<tr><td><b>${esc(u.username)}</b></td><td>${esc(u.name || '—')}</td><td><span class="pill ${u.role === 'admin' ? 'pill-coffee' : 'pill-drinks'}">${esc(u.role)}</span></td><td><div class="td-actions"><button class="btn btn-ghost btn-sm" onclick="openUserModal('${esc(String(u.id))}')">✎</button><button class="btn btn-danger btn-sm" onclick="deleteUser('${esc(String(u.id))}')">🗑</button></div></td></tr>`).join('') || `<tr><td colspan="4"><div class="empty-state">Сотрудников нет</div></td></tr>`}</tbody></table></div>`;
+}
+function openUserModal(id = null) { const u = id ? state.users.find(x => String(x.id) === String(id)) : null; state.editingUser = u ? { ...u } : {}; $('userModalTitle').textContent = u ? 'Редактировать' : 'Новый'; $('uUsername').value = u ? (u.username || '') : ''; $('uPassword').value = ''; $('uName').value = u ? (u.name || '') : ''; $('uRole').value = u ? (u.role || 'barista') : 'barista'; openModal('userModal'); setTimeout(() => $('uUsername').focus(), 100); }
+async function saveUser() { const username = $('uUsername').value.trim(); const password = $('uPassword').value; const name = $('uName').value.trim(); const role = $('uRole').value; if (!username) return toast('Введите логин', 'err'); const base = state.editingUser || {}; const payload = { ...base, username, name, role }; if (password) payload.password = password; try { if (payload.id) await api(`/api/admin/users/${encodeURIComponent(payload.id)}`, { method: 'PUT', body: payload }); else { if (!password) return toast('Введите пароль', 'err'); await api('/api/admin/users', { method: 'POST', body: { username, password, name, role } }); } toast('Сохранено', 'ok'); closeModal('userModal'); await refreshAll(); } catch (e) { toast(e.message, 'err'); } }
+async function deleteUser(id) { if (!confirm('Удалить?')) return; try { await api(`/api/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE' }); toast('Удалён', 'ok'); await refreshAll(); } catch (e) { toast(e.message, 'err'); } }
+
+function renderAds() {
+  const ads = Array.isArray(state.settings.ads) ? state.settings.ads : [];
+  const rowsHtml = ads.map(ad => {
+    let title = '', sub = '', image = '';
+    if (typeof ad === 'string') { const p = ad.split('|'); title = (p[0]||'').trim(); sub = (p[1]||'').trim(); image = (p[2]||'').trim(); }
+    else if (typeof ad === 'object' && ad) { title = ad.title || ''; sub = ad.sub || ''; image = ad.image || ''; }
+    return `<div class="banner-edit-row" data-ad-row>
+      <div class="be-photo">${image ? `<img src="${esc(image)}" alt="">` : '📷'}</div>
+      <div class="be-inputs"><input class="ad-title" placeholder="Заголовок" value="${esc(title)}"><input class="ad-sub" placeholder="Подзаголовок" value="${esc(sub)}"></div>
+      <input type="hidden" class="ad-image" value="${esc(image)}">
+      <input type="file" accept="image/*" style="display:none" onchange="uploadAdPhoto(this)">
+      <button class="btn btn-ghost btn-sm" type="button" onclick="this.parentElement.querySelector('input[type=file]').click()">🖼</button>
+      <button class="btn btn-danger btn-sm" type="button" onclick="this.parentElement.remove()">✕</button>
+    </div>`;
+  }).join('');
+  return `<div class="toolbar"><h2>Реклама</h2><div class="toolbar-actions"><button class="btn btn-primary" onclick="addAdRow()">+ Баннер</button></div></div>
+    <div class="section-card">
+      <div class="section-hint">Заголовок, подзаголовок, картинка — показываются на экране клиента когда нет заказа.</div>
+      <div id="adsList">${rowsHtml || '<div style="color:var(--muted);font-size:13px;padding:8px 0">Баннеров нет</div>'}</div>
+      <div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn btn-primary" onclick="saveAds()">Сохранить</button></div>
+    </div>`;
+}
+function addAdRow() { const list = $('adsList'); const empty = list.querySelector('div[style]'); if (empty) empty.remove(); const row = document.createElement('div'); row.className = 'banner-edit-row'; row.setAttribute('data-ad-row',''); row.innerHTML = `<div class="be-photo">📷</div><div class="be-inputs"><input class="ad-title" placeholder="Заголовок"><input class="ad-sub" placeholder="Подзаголовок"></div><input type="hidden" class="ad-image" value=""><input type="file" accept="image/*" style="display:none" onchange="uploadAdPhoto(this)"><button class="btn btn-ghost btn-sm" type="button" onclick="this.parentElement.querySelector('input[type=file]').click()">🖼</button><button class="btn btn-danger btn-sm" type="button" onclick="this.parentElement.remove()">✕</button>`; list.appendChild(row); }
+async function uploadAdPhoto(input) { const file = input.files && input.files[0]; if (!file) return; if (file.size > 5 * 1024 * 1024) return toast('Файл слишком большой', 'err'); const reader = new FileReader(); reader.onload = async () => { try { const res = await api('/api/admin/upload', { method: 'POST', body: { dataUrl: reader.result } }); const row = input.closest('[data-ad-row]'); row.querySelector('.ad-image').value = res.url; row.querySelector('.be-photo').innerHTML = `<img src="${esc(res.url)}" alt="">`; toast('Фото загружено', 'ok'); } catch (e) { toast(e.message || 'Ошибка', 'err'); } }; reader.readAsDataURL(file); }
+async function saveAds() { const rows = [...document.querySelectorAll('#adsList [data-ad-row]')]; const ads = rows.map(r => { const t = r.querySelector('.ad-title').value.trim(); const s = r.querySelector('.ad-sub').value.trim(); const img = r.querySelector('.ad-image').value.trim(); if (!t && !img) return null; return { title: t, sub: s, image: img }; }).filter(Boolean); try { await api('/api/admin/settings', { method: 'POST', body: { ...state.settings, ads } }); state.settings.ads = ads; toast('Реклама сохранена', 'ok'); } catch (e) { toast(e.message, 'err'); } }
+
+/* ===== ПОЧТА ===== */
+function renderMail() {
+  const list = state.emails;
+  const counts = {
+    all: list.length,
+    in: list.filter(e => e.dir === 'in').length,
+    out: list.filter(e => e.dir === 'out').length,
+    unread: list.filter(e => e.dir === 'in' && !e.read).length
+  };
+  return `
+    <div class="toolbar"><h2>📧 Почта</h2><div class="toolbar-actions">
+      <button class="btn btn-ghost btn-sm" onclick="refreshMail()">↻ Обновить</button>
+      <button class="btn btn-ghost btn-sm" onclick="openMailCompose()">✉️ Написать</button>
+      <button class="btn btn-ghost btn-sm" onclick="openBroadcastModal()">📢 Рассылка</button>
+      <button class="btn btn-ghost btn-sm" onclick="openTemplatesModal()">📝 Шаблоны</button>
+    </div></div>
+    <div class="mail-tabs">
+      <button class="mail-tab ${state.mailDir === 'all' ? 'active' : ''}" onclick="setMailDir('all')">Все (${counts.all})</button>
+      <button class="mail-tab ${state.mailDir === 'in' ? 'active' : ''}" onclick="setMailDir('in')">Входящие (${counts.in})</button>
+      <button class="mail-tab ${state.mailDir === 'out' ? 'active' : ''}" onclick="setMailDir('out')">Исходящие (${counts.out})</button>
+      <button class="mail-tab ${state.mailDir === 'unread' ? 'active' : ''}" onclick="setMailDir('unread')">Непрочитанные (${counts.unread})</button>
+    </div>
+    <div class="section-card" style="padding:14px">
+      <input class="input" placeholder="Поиск по теме/адресу…" value="${esc(state.mailSearch)}" oninput="setMailSearch(this.value)">
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" onclick="simulateIncoming()">📥 Симулировать входящее</button>
+      </div>
+    </div>
+    <div class="mail-list">
+      ${filteredEmails().map(e => `
+        <div class="mail-item ${e.dir === 'in' && !e.read ? 'unread' : ''}" onclick="openMail('${esc(e.id)}')">
+          <div class="mail-dir">${e.dir === 'in' ? '📥' : '📤'}</div>
+          <div class="mail-info">
+            <div class="mail-subject">${esc(e.subject || '(без темы)')}</div>
+            <div class="mail-from">${e.dir === 'in' ? 'От: ' + esc(e.from) : 'Кому: ' + esc(e.to)}</div>
+          </div>
+          <div class="mail-date">${esc(fmtDate(new Date(e.date).getTime()))}</div>
+        </div>`).join('') || '<div class="empty-state">Писем нет</div>'}
+    </div>`;
+}
+function filteredEmails() {
+  let list = [...state.emails];
+  if (state.mailDir === 'in') list = list.filter(e => e.dir === 'in');
+  else if (state.mailDir === 'out') list = list.filter(e => e.dir === 'out');
+  else if (state.mailDir === 'unread') list = list.filter(e => e.dir === 'in' && !e.read);
+  if (state.mailSearch) {
+    const q = state.mailSearch.toLowerCase();
+    list = list.filter(e => (e.subject||'').toLowerCase().includes(q) || (e.to||'').toLowerCase().includes(q) || (e.from||'').toLowerCase().includes(q));
+  }
+  return list;
+}
+function setMailDir(d) { state.mailDir = d; renderTab(); }
+function setMailSearch(v) { state.mailSearch = v; renderTab(); }
+async function refreshMail() { try { state.emails = await api('/api/admin/emails'); renderTab(); toast('Обновлено', 'ok'); } catch (e) { toast(e.message, 'err'); } }
+
+async function openMail(id) {
+  const e = state.emails.find(x => x.id === id); if (!e) return;
+  state.currentMail = e;
+  if (e.dir === 'in' && !e.read) { try { await api(`/api/admin/emails/${encodeURIComponent(id)}/read`, { method: 'POST' }); e.read = true; } catch (err) {} }
+  $('mailViewTitle').textContent = e.dir === 'in' ? '📥 Входящее' : '📤 Исходящее';
+  $('mailViewContent').innerHTML = `
+    <div class="mail-view">
+      <div class="mail-view-head">
+        <div class="mail-view-subject">${esc(e.subject || '(без темы)')}</div>
+        <div class="mail-view-meta">
+          ${e.dir === 'in' ? 'От' : 'Кому'}: <b>${esc(e.dir === 'in' ? e.from : e.to)}</b><br>
+          ${e.dir === 'in' ? 'Кому: ' + esc(e.to) : 'От: ' + esc(e.from)}<br>
+          ${esc(fmtDate(new Date(e.date).getTime()))} · статус: ${esc(e.status)}
+        </div>
+      </div>
+      <div class="mail-view-body">${e.html || '<em style="color:var(--muted)">(пустое письмо)</em>'}</div>
+      <div class="mail-reply">
+        <label class="field-label">${e.dir === 'in' ? 'Ответить' : 'Написать ещё'}</label>
+        <textarea class="input" id="mailReplyText" placeholder="Текст ответа (можно HTML)" rows="4"></textarea>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;">
+          <button class="btn btn-ghost btn-sm" onclick="deleteMail('${esc(e.id)}')">🗑 Удалить</button>
+          <button class="btn btn-primary" onclick="sendReply('${esc(e.id)}')">📤 Отправить</button>
+        </div>
+      </div>
+    </div>`;
+  openModal('mailViewModal');
+}
+async function sendReply(id) {
+  const html = $('mailReplyText').value.trim(); if (!html) return toast('Введите текст', 'err');
+  try { const res = await api(`/api/admin/emails/${encodeURIComponent(id)}/reply`, { method: 'POST', body: { html } }); if (res.ok) { toast('Ответ отправлен', 'ok'); closeModal('mailViewModal'); state.emails = await api('/api/admin/emails'); renderTab(); } else { toast(res.error || 'Ошибка', 'err'); } } catch (e) { toast(e.message, 'err'); }
+}
+async function deleteMail(id) { if (!confirm('Удалить письмо?')) return; try { await api(`/api/admin/emails/${encodeURIComponent(id)}`, { method: 'DELETE' }); toast('Удалено', 'ok'); closeModal('mailViewModal'); state.emails = await api('/api/admin/emails'); renderTab(); } catch (e) { toast(e.message, 'err'); } }
+
+function openMailCompose() {
+  state.currentMail = null;
+  $('mailViewTitle').textContent = '✉️ Новое письмо';
+  $('mailViewContent').innerHTML = `
+    <div class="form-grid">
+      <div class="full"><label class="field-label">Кому (email)</label><input class="input" id="mailTo" placeholder="user@example.com"></div>
+      <div class="full"><label class="field-label">Тема</label><input class="input" id="mailSubject" placeholder="Тема письма"></div>
+      <div class="full"><label class="field-label">Текст (HTML)</label><textarea class="input" id="mailHtml" rows="8" placeholder="<h2>Привет!</h2><p>...</p>"></textarea></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('mailViewModal')">Отмена</button><button class="btn btn-primary" onclick="sendNewMail()">📤 Отправить</button></div>`;
+  openModal('mailViewModal');
+}
+async function sendNewMail() {
+  const to = $('mailTo').value.trim(); const subject = $('mailSubject').value.trim(); const html = $('mailHtml').value.trim();
+  if (!to || !subject || !html) return toast('Заполните все поля', 'err');
+  try { const res = await api('/api/admin/emails/send', { method: 'POST', body: { to, subject, html } }); if (res.ok) { toast('Отправлено', 'ok'); closeModal('mailViewModal'); state.emails = await api('/api/admin/emails'); renderTab(); } else { toast(res.error || 'Ошибка', 'err'); } } catch (e) { toast(e.message, 'err'); }
+}
+
+async function simulateIncoming() {
+  const from = prompt('От кого (email):', 'client@example.com'); if (!from) return;
+  const subject = prompt('Тема:', 'Вопрос по заказу'); if (!subject) return;
+  const text = prompt('Текст письма:', 'Здравствуйте! У меня вопрос...'); if (!text) return;
+  try { await api('/api/admin/emails/incoming', { method: 'POST', body: { from, subject, html: text } }); toast('Входящее добавлено', 'ok'); state.emails = await api('/api/admin/emails'); renderTab(); } catch (e) { toast(e.message, 'err'); }
+}
+
+function openBroadcastModal() {
+  state.currentMail = null;
+  const recipients = state.customers.filter(c => c.email).length;
+  $('mailViewTitle').textContent = '📢 Рассылка';
+  $('mailViewContent').innerHTML = `
+    <div class="section-hint">Будет отправлено на <b>${recipients}</b> email-адресов из базы клиентов.</div>
+    <div class="form-grid">
+      <div class="full"><label class="field-label">Тема</label><input class="input" id="bcSubject" placeholder="Акция! Скидка 20%"></div>
+      <div class="full"><label class="field-label">Текст (HTML)</label><textarea class="input" id="bcHtml" rows="8" placeholder="<h2>Привет!</h2><p>...</p>"></textarea></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('mailViewModal')">Отмена</button><button class="btn btn-primary" onclick="sendBroadcast()">📢 Запустить рассылку</button></div>`;
+  openModal('mailViewModal');
+}
+async function sendBroadcast() {
+  const subject = $('bcSubject').value.trim(); const html = $('bcHtml').value.trim();
+  if (!subject || !html) return toast('Заполните поля', 'err');
+  if (!confirm('Запустить рассылку?')) return;
+  try { const res = await api('/api/admin/broadcast', { method: 'POST', body: { subject, html } }); toast(`Рассылка запущена на ${res.recipients} адресов`, 'ok'); closeModal('mailViewModal'); } catch (e) { toast(e.message, 'err'); }
+}
+
+async function openTemplatesModal() {
+  try { state.templates = await api('/api/admin/templates'); } catch (e) {}
+  const keys = Object.keys(state.templates);
+  const first = keys[0];
+  state.templateKey = first;
+  $('mailViewTitle').textContent = '📝 Шаблоны писем';
+  $('mailViewContent').innerHTML = `
+    <div class="mail-tabs">
+      ${keys.map(k => `<button class="mail-tab ${k === state.templateKey ? 'active' : ''}" onclick="selectTemplate('${k}')">${k === 'loyaltyActivation' ? 'Карта лояльности' : k === 'orderReceipt' ? 'Чек заказа' : k}</button>`).join('')}
+    </div>
+    <div id="templateEditor"></div>`;
+  openModal('mailViewModal');
+  renderTemplateEditor();
+}
+function selectTemplate(key) { state.templateKey = key; openTemplatesModal(); }
+function renderTemplateEditor() {
+  const t = state.templates[state.templateKey] || { subject: '', html: '' };
+  $('templateEditor').innerHTML = `
+    <div class="form-grid">
+      <div class="full"><label class="field-label">Тема</label><input class="input" id="tplSubject" value="${esc(t.subject || '')}"></div>
+      <div class="full"><label class="field-label">HTML-шаблон (поддерживаются {{name}}, {{code}}, {{pin}}, {{walletUrl}}, {{shopName}}, {{orderId}}, {{total}}, {{date}}, {{items}})</label><textarea class="input" id="tplHtml" rows="12">${esc(t.html || '')}</textarea></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('mailViewModal')">Закрыть</button><button class="btn btn-primary" onclick="saveTemplate()">💾 Сохранить</button></div>`;
+}
+async function saveTemplate() {
+  const subject = $('tplSubject').value; const html = $('tplHtml').value;
+  try { await api('/api/admin/templates', { method: 'POST', body: { key: state.templateKey, subject, html } }); toast('Шаблон сохранён', 'ok'); } catch (e) { toast(e.message, 'err'); }
+}
+
+/* ===== УСТРОЙСТВА И ДОСТУП ===== */
+function renderDevices() {
+  return `
+    <div class="toolbar"><h2>📱 Устройства и доступ</h2><div class="toolbar-actions"><button class="btn btn-ghost btn-sm" onclick="refreshAll()">↻ Обновить</button></div></div>
+
+    <div class="access-banner ${state.accessClosed ? 'on' : ''}">
+      <div>
+        <div class="ab-title">${state.accessClosed ? '🟢 Доступ открыт для всех' : '🔒 Доступ ограничен'}</div>
+        <div class="ab-sub">${state.accessClosed ? 'Все устройства могут пользоваться сервисом' : 'Только админка доступна. Все остальные получают «Сервер недоступен»'}</div>
+      </div>
+      <button class="btn ${state.accessClosed ? 'btn-primary' : 'btn-danger'}" onclick="toggleAccess(${!state.accessClosed})">
+        ${state.accessClosed ? '🔓 Открыть доступ' : '🔒 Закрыть доступ всем'}
+      </button>
+    </div>
+
+    <div class="table-wrap"><table>
+      <thead><tr><th>Статус</th><th>IP</th><th>Устройство (User-Agent)</th><th>Роль</th><th>Первый раз</th><th>Последний раз</th><th style="text-align:right">Действия</th></tr></thead>
+      <tbody>
+        ${state.devices.map(d => `
+          <tr class="${d.blocked ? 'device-blocked' : ''}">
+            <td>${d.online ? '<span class="device-online"></span>Онлайн' : '<span class="device-offline"></span>Офлайн'}</td>
+            <td><b>${esc(d.ip)}</b></td>
+            <td style="max-width:300px;font-size:12px;color:var(--muted)">${esc((d.ua || '').slice(0, 120))}</td>
+            <td><span class="pill ${d.role === 'admin' ? 'pill-coffee' : d.role === 'pos' ? 'pill-bakery' : d.role === 'barista' ? 'pill-drinks' : 'pill-dessert'}">${esc(d.role || '—')}</span></td>
+            <td style="font-size:12px;color:var(--muted)">${esc(fmtDate(d.firstSeen))}</td>
+            <td style="font-size:12px;color:var(--muted)">${esc(fmtDate(d.lastSeen))}</td>
+            <td><div class="td-actions">
+              <button class="btn ${d.blocked ? 'btn-success' : 'btn-danger'} btn-sm" onclick="toggleDeviceBlock('${esc(d.id)}', ${!d.blocked})">${d.blocked ? 'Разблокировать' : 'Заблокировать'}</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteDevice('${esc(d.id)}')">🗑</button>
+            </div></td>
+          </tr>`).join('') || `<tr><td colspan="7"><div class="empty-state">Устройств пока нет</div></td></tr>`}
+      </tbody>
+    </table></div>`;
+}
+async function toggleAccess(closed) {
+  if (closed && !confirm('Закрыть доступ всем? Все устройства (кроме админки) получат «Сервер недоступен».')) return;
+  try { await api('/api/admin/access', { method: 'POST', body: { closed } }); state.accessClosed = closed; renderTab(); toast(closed ? 'Доступ закрыт' : 'Доступ открыт', 'ok'); } catch (e) { toast(e.message, 'err'); }
+}
+async function toggleDeviceBlock(id, blocked) {
+  try { await api(`/api/admin/devices/${encodeURIComponent(id)}/block`, { method: 'POST', body: { blocked } }); toast(blocked ? 'Устройство заблокировано' : 'Разблокировано', 'ok'); state.devices = await api('/api/admin/devices'); renderTab(); } catch (e) { toast(e.message, 'err'); }
+}
+async function deleteDevice(id) { if (!confirm('Удалить устройство из списка?')) return; try { await api(`/api/admin/devices/${encodeURIComponent(id)}`, { method: 'DELETE' }); toast('Удалено', 'ok'); state.devices = await api('/api/admin/devices'); renderTab(); } catch (e) { toast(e.message, 'err'); } }
+
+/* ===== НАСТРОЙКИ ===== */
+function renderSettings() {
+  const s = state.settings || {}; const smtp = s.smtp || {};
+  return `
+    <div class="toolbar"><h2>Настройки</h2></div>
+    <div class="section-card">
+      <div class="section-title">🏪 Заведение</div>
+      <div class="form-grid">
+        <div class="full"><label class="field-label">Название</label><input class="input" id="sShopName" value="${esc(s.shopName || 'Coffee POS')}"></div>
+        <div><label class="field-label">PIN киоска</label><input class="input" id="sExitPin" value="${esc(s.exitPin || '1234')}" maxlength="6"></div>
+      </div>
+    </div>
+    <div class="section-card">
+      <div class="section-title">🖼 Логотип и фото баристы</div>
+      <div class="form-grid">
+        <div><label class="field-label">Логотип</label><div class="photo-upload"><div class="photo-preview" id="logoPreview">${s.logoUrl ? `<img src="${esc(s.logoUrl)}">` : '📷'}</div><label class="photo-upload-btn">Загрузить<input type="file" accept="image/*" onchange="uploadSettingPhoto(this, 'logoUrl', 'logoPreview')"></label>${s.logoUrl ? `<button class="btn btn-danger btn-sm" onclick="clearSettingPhoto('logoUrl', 'logoPreview')">✕</button>` : ''}</div></div>
+        <div><label class="field-label">Фото баристы</label><div class="photo-upload"><div class="photo-preview" id="baristaPreview">${s.baristaPhoto ? `<img src="${esc(s.baristaPhoto)}">` : '📷'}</div><label class="photo-upload-btn">Загрузить<input type="file" accept="image/*" onchange="uploadSettingPhoto(this, 'baristaPhoto', 'baristaPreview')"></label>${s.baristaPhoto ? `<button class="btn btn-danger btn-sm" onclick="clearSettingPhoto('baristaPhoto', 'baristaPreview')">✕</button>` : ''}</div></div>
+      </div>
+    </div>
+    <div class="section-card">
+      <div class="section-title">📧 SMTP</div>
+      <div class="form-grid">
+        <div><label class="field-label">Хост</label><input class="input" id="smtpHost" value="${esc(smtp.host || '')}"></div>
+        <div><label class="field-label">Порт</label><input class="input" id="smtpPort" type="number" value="${esc(smtp.port || 587)}"></div>
+        <div><label class="field-label">Пользователь</label><input class="input" id="smtpUser" value="${esc(smtp.user || '')}"></div>
+        <div><label class="field-label">Пароль</label><input class="input" id="smtpPass" type="password" value="${esc(smtp.pass || '')}"></div>
+        <div><label class="field-label">Отправитель</label><input class="input" id="smtpFrom" value="${esc(smtp.from || '')}"></div>
+        <div><label class="field-label">SSL</label><div class="checkbox-row"><input type="checkbox" id="smtpSecure" ${smtp.secure ? 'checked' : ''}><span>secure (465)</span></div></div>
+        <div class="full" style="border-top:1px solid var(--line);padding-top:16px;margin-top:4px">
+          <label class="field-label">Тест</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="input" id="smtpTestTo" placeholder="email" style="flex:1;min-width:200px"><button class="btn btn-ghost" onclick="testSmtp()">Отправить тест</button></div>
+          <div id="smtpTestResult" style="font-size:12.5px;margin-top:8px;color:var(--muted)"></div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:10px"><button class="btn btn-ghost" onclick="refreshAll()">Отменить</button><button class="btn btn-primary" onclick="saveSettings()">Сохранить</button></div>`;
+}
+async function uploadSettingPhoto(input, field, previewId) {
+  const file = input.files && input.files[0]; if (!file) return;
+  if (file.size > 5 * 1024 * 1024) return toast('Файл слишком большой', 'err');
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try { const res = await api('/api/admin/upload', { method: 'POST', body: { dataUrl: reader.result } }); state.settings[field] = res.url; await api('/api/admin/settings', { method: 'POST', body: { ...state.settings } }); const preview = $(previewId); if (preview) preview.innerHTML = `<img src="${esc(res.url)}">`; toast('Фото загружено', 'ok'); } catch (e) { toast(e.message || 'Ошибка', 'err'); }
+  };
+  reader.readAsDataURL(file);
+}
+async function clearSettingPhoto(field, previewId) { if (!confirm('Удалить фото?')) return; state.settings[field] = ''; try { await api('/api/admin/settings', { method: 'POST', body: { ...state.settings } }); const preview = $(previewId); if (preview) preview.innerHTML = '📷'; toast('Удалено', 'ok'); } catch (e) { toast(e.message, 'err'); } }
+
+async function saveSettings() {
+  const prev = state.settings || {};
+  const payload = { ...prev, shopName: $('sShopName').value.trim() || 'Coffee POS', exitPin: $('sExitPin').value.trim() || '1234', smtp: { host: $('smtpHost').value.trim(), port: Number($('smtpPort').value) || 587, secure: $('smtpSecure').checked, user: $('smtpUser').value.trim(), pass: $('smtpPass').value, from: $('smtpFrom').value.trim() } };
+  try { await api('/api/admin/settings', { method: 'POST', body: payload }); state.settings = normalizeSettings(payload); toast('Настройки сохранены', 'ok'); } catch (e) { toast(e.message, 'err'); }
+}
+async function testSmtp() {
+  const to = $('smtpTestTo').value.trim(); if (!to) return toast('Укажите email', 'err');
+  const out = $('smtpTestResult'); out.style.color = 'var(--muted)'; out.textContent = 'Отправка…';
+  try { const r = await api('/api/admin/smtp-test', { method: 'POST', body: { to } }); if (r && r.ok) { out.style.color = '#9be6a2'; out.textContent = '✅ Письмо отправлено'; toast('SMTP работает', 'ok'); } else { out.style.color = '#ff8a8d'; out.textContent = '❌ ' + ((r && r.error) || 'Ошибка'); } } catch (e) { out.style.color = '#ff8a8d'; out.textContent = '❌ ' + e.message; }
+}
+
+function openModal(id) { $(id).classList.add('open'); }
+function closeModal(id) { $(id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(ov => { ov.addEventListener('click', e => { if (e.target === ov) ov.classList.remove('open'); }); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open')); });
+async function refreshAll() { try { await loadAll(); renderTab(); } catch (e) { toast(e.message, 'err'); } }
+
+async function start() {
+  if (!initAuth()) { $('content').innerHTML = `<div class="denied"><div class="denied-icon">🔑</div><div class="denied-title">Требуется вход</div><div class="denied-sub">Войдите в кассу.</div><button class="btn btn-primary" onclick="backToPos()">← В кассу</button></div>`; return; }
+  $('userChip').textContent = (state.user && (state.user.name || state.user.username)) || 'Администратор';
+  if (!state.user || state.user.role !== 'admin') { showDenied(); return; }
+  try { await loadAll(); renderTab(); } catch (e) { $('content').innerHTML = `<div class="empty-state">Ошибка: ${esc(e.message)}</div>`; }
+}
+start();
+</script>
+</body>
+</html>

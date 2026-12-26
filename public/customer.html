@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Экран клиента — Coffee POS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+:root{--bg:#171311;--panel:#231e1b;--card:#2c2522;--card2:#38302b;--line:#423832;--text:#ece6e1;--muted:#9e8a80;--caramel:#c98a4b;--caramel-d:#1d1306;--green:#4caf50;--green-d:#1b5e20;--red:#e5484d;--blue:#42a5f5;}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;}
+.kiosk-btn{position:fixed;top:10px;right:10px;width:42px;height:42px;border-radius:12px;background:rgba(0,0,0,.55);color:var(--text);border:1px solid var(--line);font-size:20px;z-index:100;cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(6px);}
+.kiosk-btn:active{transform:scale(.93);background:var(--card2);}
+.kiosk-trigger{position:fixed;top:0;left:0;width:80px;height:80px;z-index:10000;display:none;cursor:default;}
+body.kiosk-mode .kiosk-trigger{display:block;}
+body.kiosk-mode .kiosk-btn{display:none!important;}
+body.kiosk-mode::after{content:'';position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 0 3px rgba(201,138,75,.4);z-index:9998;}
+.pin-modal{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:10001;}
+.pin-modal.open{display:flex;}
+.pin-modal-box{width:min(360px,90vw);background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px;text-align:center;}
+.pm-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;margin-bottom:6px;}
+.pm-sub{font-size:13px;color:var(--muted);margin-bottom:16px;}
+.pm-input{width:100%;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px;text-align:center;font-size:22px;letter-spacing:8px;color:var(--text);outline:none;font-family:'Inter',sans-serif;}
+.pm-error{color:#ff8a8d;font-size:13px;font-weight:700;margin-top:8px;min-height:18px;}
+.pm-btn{width:100%;height:48px;border-radius:12px;border:none;font-size:14px;font-weight:800;margin-top:10px;cursor:pointer;}
+.pm-btn-ok{background:linear-gradient(135deg,var(--caramel),#a06a34);color:var(--caramel-d);}
+.pm-btn-cancel{background:transparent;color:var(--muted);border:1px solid var(--line);}
+.coffee-warning{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.7);background:var(--panel);border:2px solid var(--caramel);border-radius:22px;padding:24px 28px;max-width:380px;text-align:center;z-index:10002;box-shadow:0 20px 60px rgba(0,0,0,.75), 0 0 60px rgba(201,138,75,.3);opacity:0;pointer-events:none;transition:.3s cubic-bezier(.2,1.2,.4,1);}
+.coffee-warning.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1);}
+.cw-icon{font-size:56px;margin-bottom:10px;animation:cwWobble 1.5s ease infinite;display:inline-block;}
+@keyframes cwWobble{0%,100%{transform:rotate(-6deg);}50%{transform:rotate(6deg);}}
+.cw-title{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--caramel);margin-bottom:8px;}
+.cw-sub{font-size:13.5px;color:var(--muted);line-height:1.55;font-weight:600;}
+.customer-screen{display:flex;flex-direction:row;height:100dvh;}
+.left-area{flex:0 0 60%;position:relative;overflow:hidden;background:var(--panel);display:flex;flex-direction:column;}
+.banner-wrap{position:relative;flex:1;overflow:hidden;}
+.banner-slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;opacity:0;transition:opacity .6s ease;pointer-events:none;background-size:cover;background-position:center;}
+.banner-slide.active{opacity:1;pointer-events:auto;}
+.banner-slide::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.12),transparent 65%);pointer-events:none;}
+.banner-slide.has-image::before{background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.65));}
+.banner-icon{font-size:64px;margin-bottom:12px;line-height:1;filter:drop-shadow(0 6px 16px rgba(0,0,0,.35));animation:bannerFloat 3s ease-in-out infinite;position:relative;}
+@keyframes bannerFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.banner-title{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;color:#fff;line-height:1.15;margin-bottom:8px;max-width:92%;text-shadow:0 4px 18px rgba(0,0,0,.5);position:relative;}
+.banner-sub{font-size:15px;font-weight:600;color:rgba(255,255,255,.95);line-height:1.4;max-width:85%;position:relative;text-shadow:0 2px 10px rgba(0,0,0,.5);}
+.banner-dots{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:5;}
+.banner-dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35);cursor:pointer;transition:.2s;}
+.banner-dot.active{width:20px;border-radius:4px;background:#fff;}
+.idle-qr-block{flex:0 0 auto;background:var(--card);border-top:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:14px;}
+.idle-qr-box{width:96px;height:96px;background:#fff;border-radius:12px;padding:6px;display:grid;place-items:center;flex:0 0 96px;}
+.idle-qr-box img,.idle-qr-box canvas{width:100%;height:100%;display:block;border-radius:6px;}
+.idle-qr-text{flex:1;}
+.idle-qr-title{font-family:'Playfair Display',serif;font-size:16px;font-weight:700;color:var(--caramel);margin-bottom:4px;}
+.idle-qr-sub{font-size:12px;color:var(--muted);line-height:1.4;font-weight:600;}
+.order-wrap{flex:1;display:flex;flex-direction:column;padding:14px 18px;overflow-y:auto;scrollbar-width:none;}
+.order-wrap::-webkit-scrollbar{display:none}
+.order-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line);}
+.order-title{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;color:var(--caramel);}
+.order-total{font-size:18px;font-weight:900;color:var(--text);}
+.order-items{display:flex;flex-direction:column;gap:4px;}
+.order-item{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px;}
+.order-item:last-child{border-bottom:none;}
+.oi-qty{color:var(--caramel);font-weight:800;margin-right:5px;}
+.oi-name{font-weight:700;}
+.oi-price{font-weight:800;}
+.promo-line{margin-top:8px;font-size:13px;font-weight:800;color:var(--green);background:rgba(76,175,80,.1);border:1px dashed rgba(76,175,80,.4);border-radius:10px;padding:6px 10px;text-align:center;}
+.loyalty-wrap{margin-top:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;align-items:center;gap:12px;}
+.loyalty-wrap.no-qr .loyalty-qr{display:none;}
+.loyalty-qr{width:56px;height:56px;background:#fff;border-radius:9px;padding:4px;flex:0 0 56px;display:grid;place-items:center;}
+.loyalty-qr img,.loyalty-qr canvas{width:100%;height:100%;display:block;border-radius:5px;}
+.loyalty-info{flex:1;min-width:0;}
+.loyalty-name{font-size:14px;font-weight:800;color:var(--text);}
+.loyalty-meta{font-size:12px;color:var(--muted);margin-top:2px;}
+.loyalty-bonus{font-size:13px;font-weight:800;color:var(--green);margin-top:3px;}
+.loyalty-free{margin-top:5px;font-size:12px;font-weight:800;color:var(--caramel);}
+.forming{margin-top:10px;text-align:center;font-size:13px;color:var(--muted);font-weight:600;padding:8px;border:1px dashed var(--line);border-radius:10px;}
+.customer-name-badge{margin-top:10px;text-align:center;font-size:15px;color:var(--text);font-weight:800;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;}
+.scan-wrap{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 18px;gap:8px;overflow-y:auto;scrollbar-width:none;}
+.scan-wrap::-webkit-scrollbar{display:none}
+.scan-title{font-size:16px;font-weight:900;color:var(--caramel);}
+.scan-sub{font-size:12px;color:var(--muted);font-weight:600;text-align:center;min-height:16px;}
+.scan-video-wrap{position:relative;width:min(280px,78%);aspect-ratio:1;border-radius:16px;overflow:hidden;border:3px solid var(--caramel);box-shadow:0 0 36px rgba(201,138,75,.35);background:#000;}
+.scan-video-wrap video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);}
+.scan-frame{position:absolute;inset:14%;border:2px solid rgba(201,138,75,.7);border-radius:10px;pointer-events:none;animation:scanPulse 1.5s ease-in-out infinite;}
+@keyframes scanPulse{0%,100%{opacity:.45;transform:scale(1)}50%{opacity:1;transform:scale(1.02)}}
+.manual-form{display:flex;flex-direction:column;gap:8px;width:100%;max-width:300px;}
+.manual-input{height:48px;border-radius:12px;background:var(--card);border:2px solid var(--line);color:var(--text);font-size:16px;font-weight:800;text-align:center;letter-spacing:2px;padding:0 12px;outline:none;}
+.manual-btn{height:46px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--caramel),#a06a34);color:var(--caramel-d);font-size:14px;font-weight:800;cursor:pointer;}
+.center-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;gap:8px;}
+.cs-icon{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:32px;margin-bottom:6px;border:3px solid currentColor;animation:popIn .5s cubic-bezier(.2,1.2,.4,1);}
+@keyframes popIn{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.cs-icon.ok{background:rgba(76,175,80,.15);color:var(--green);}
+.cs-icon.break{background:rgba(201,138,75,.12);color:var(--caramel);}
+.cs-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;}
+.cs-sub{font-size:13px;color:var(--muted);line-height:1.5;max-width:340px;}
+.cs-amount{font-size:20px;font-weight:900;color:var(--caramel);}
+.right-area{flex:0 0 40%;background:var(--card);border-left:2px solid var(--line);display:flex;flex-direction:column;overflow:hidden;}
+.queue-head{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line);flex:0 0 auto;}
+.queue-title{font-family:'Playfair Display',serif;font-size:14px;font-weight:700;color:var(--caramel);}
+.queue-count{font-size:11px;color:var(--muted);font-weight:700;}
+.queue-list{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;scrollbar-width:none;scroll-behavior:smooth;}
+.queue-list::-webkit-scrollbar{display:none}
+.queue-empty{height:100%;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12.5px;text-align:center;padding:0 12px;}
+.q-item{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;flex-shrink:0;position:relative;overflow:hidden;}
+.q-item.cancelled{border-color:rgba(229,72,77,.5);}
+.q-item.cancelled > *:not(.cancel-overlay){opacity:.15;filter:blur(2px);}
+.cancel-overlay{position:absolute;inset:0;background:rgba(229,72,77,.9);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;color:#fff;font-weight:900;font-size:18px;letter-spacing:2px;z-index:10;animation:cancelPulse 1s ease-in-out infinite;}
+@keyframes cancelPulse{0%,100%{opacity:.88;}50%{opacity:1;}}
+.cancel-overlay .cancel-timer{font-size:11px;font-weight:700;letter-spacing:1px;opacity:.9;font-variant-numeric:tabular-nums;}
+.q-item-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;}
+.q-id{font-size:13px;font-weight:800;color:var(--text);}
+.q-name{font-size:11.5px;color:var(--muted);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.q-timeline{padding-left:2px;}
+.q-stage{display:flex;align-items:flex-start;gap:10px;position:relative;padding-bottom:14px;}
+.q-stage:last-child{padding-bottom:0;}
+.q-stage::before{content:'';position:absolute;left:6px;top:14px;bottom:0;width:2px;background:var(--line);z-index:1;}
+.q-stage:last-child::before{display:none;}
+.q-dot{width:14px;height:14px;border-radius:50%;background:var(--card2);border:2px solid var(--line);flex-shrink:0;position:relative;z-index:2;}
+.q-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;line-height:14px;}
+.q-stage.done::before{background:var(--green);}
+.q-stage.done .q-dot{background:var(--green);border-color:var(--green);}
+.q-stage.done .q-label{color:var(--green);}
+.q-stage.active .q-dot{background:var(--caramel);border-color:var(--caramel);box-shadow:0 0 0 4px rgba(201,138,75,.2);animation:stagePulse 1.2s ease-in-out infinite;}
+.q-stage.active .q-label{color:var(--caramel);}
+@keyframes stagePulse{0%,100%{box-shadow:0 0 0 4px rgba(201,138,75,.2)}50%{box-shadow:0 0 0 7px rgba(201,138,75,.35)}}
+
+/* ВСТРОЕННЫЙ ТЕРМИНАЛ */
+.builtin-term{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:14px;background:radial-gradient(circle at top right, #0f2e1f, #0a0d14, #000);}
+.bt-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:#fff;text-align:center;}
+.bt-amount{font-size:44px;font-weight:900;color:var(--caramel);letter-spacing:-2px;text-align:center;}
+.bt-sub{font-size:13px;color:var(--muted);text-align:center;max-width:360px;line-height:1.5;}
+.bt-methods{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:380px;}
+.bt-btn{padding:20px;border-radius:20px;border:2px solid var(--line);background:var(--card);color:var(--text);font-size:15px;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;transition:.15s;}
+.bt-btn:hover{background:var(--card2);border-color:var(--caramel);}
+.bt-btn:active{transform:scale(.96);}
+.bt-btn .bt-icon{font-size:32px;}
+.bt-btn.big{grid-column:span 2;}
+.bt-cancel{padding:12px 24px;border-radius:14px;background:rgba(229,72,77,.15);color:#ff8a8d;border:1px solid rgba(229,72,77,.4);font-size:13px;font-weight:800;cursor:pointer;margin-top:8px;}
+.bt-spinner{width:60px;height:60px;border-radius:50%;border:6px solid rgba(201,138,75,.15);border-top-color:var(--caramel);animation:spin 1s linear infinite;margin:10px 0;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.bt-success{width:80px;height:80px;border-radius:50%;background:rgba(76,175,80,.15);color:var(--green);display:grid;place-items:center;font-size:40px;border:4px solid var(--green);animation:popIn .5s cubic-bezier(.2,1.2,.4,1);}
+.bt-qr-wrap{background:#fff;padding:16px;border-radius:18px;display:grid;place-items:center;}
+.bt-hint{font-size:12.5px;color:var(--muted);text-align:center;}
+
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--panel);color:var(--text);padding:12px 22px;border-radius:14px;font-size:13.5px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.5);z-index:200;opacity:0;transition:.3s;border:1px solid var(--line);}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.server-closed{position:fixed;inset:0;background:var(--bg);color:var(--text);display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:99999;text-align:center;padding:40px;}
+.server-closed.show{display:flex;}
+.server-closed h1{font-family:'Playfair Display',serif;font-size:28px;color:var(--caramel);}
+.server-closed p{color:var(--muted);font-size:14px;line-height:1.5;max-width:400px;}
+</style>
+</head>
+<body>
+
+<div class="kiosk-trigger" id="kioskTrigger"></div>
+<button class="kiosk-btn" id="kioskBtn" onclick="toggleKiosk()">⛶</button>
+
+<div class="customer-screen">
+  <div class="left-area" id="leftArea"></div>
+  <div class="right-area">
+    <div class="queue-head">
+      <div class="queue-title">Очередь</div>
+      <div class="queue-count" id="queueCount"></div>
+    </div>
+    <div class="queue-list" id="queueList"></div>
+  </div>
+</div>
+
+<div class="pin-modal" id="pinModal">
+  <div class="pin-modal-box">
+    <div class="pm-title">Выход из режима</div>
+    <div class="pm-sub">Введите PIN-код из настроек</div>
+    <input class="pm-input" id="exitPinInput" type="password" maxlength="6" placeholder="••••" onkeydown="if(event.key==='Enter')checkPin()">
+    <div class="pm-error" id="pinError"></div>
+    <button class="pm-btn pm-btn-ok" onclick="checkPin()">Разблокировать</button>
+    <button class="pm-btn pm-btn-cancel" onclick="closePinModal()">Отмена</button>
+  </div>
+</div>
+
+<div class="coffee-warning" id="coffeeWarning">
+  <div class="cw-icon">☕</div>
+  <div class="cw-title">Много кофе — это вредно!</div>
+  <div class="cw-sub" id="coffeeWarningSub">В вашем заказе слишком много кофе. Позаботьтесь о своём здоровье!</div>
+</div>
+
+<div class="server-closed" id="serverClosed">
+  <h1>Сервер недоступен</h1>
+  <p>Доступ к сервису временно ограничен.<br>Обратитесь к администратору.</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const fmt = n => new Intl.NumberFormat('ru-RU').format(Math.round(n || 0)) + ' ₽';
+
+const socket = io();
+socket.on('connect', () => {
+  socket.emit('role', 'customer');
+  console.log('[customer] connected');
+  // Если терминал встроен — регистрируемся и как терминал
+  if (state.terminalMode === 'customer') socket.emit('role', 'terminal');
+});
+socket.on('disconnect', (r) => { if (r === 'io server disconnect') $('serverClosed').classList.add('show'); });
+
+socket.on('server-closed', () => $('serverClosed').classList.add('show'));
+socket.on('access-changed', (d) => { if (d.closed) $('serverClosed').classList.add('show'); else location.reload(); });
+
+let settings = { shopName: 'Coffee POS', exitPin: '1234', ads: [], logoUrl: '', baristaPhoto: '' };
+let audioMax = false, actx = null;
+
+function beep(freq, dur) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(audioMax ? 1.0 : 0.05, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+    o.connect(g).connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + dur);
+  } catch (e) {}
+}
+function showToast(text) { const el = $('toast'); el.textContent = text; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2800); }
+
+let kioskClicks = 0, kioskTimer = null;
+function toggleKiosk() {
+  try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(e => {}); } catch (e) {}
+  document.body.classList.add('kiosk-mode'); audioMax = true;
+  beep(880, 0.15); setTimeout(() => beep(1320, 0.25), 140);
+  showToast('🔒 Экран заблокирован. Тройной тап в левый верхний угол.');
+}
+$('kioskTrigger').addEventListener('click', () => {
+  kioskClicks++;
+  if (kioskClicks === 1) kioskTimer = setTimeout(() => { kioskClicks = 0; }, 1000);
+  if (kioskClicks === 3) { clearTimeout(kioskTimer); kioskClicks = 0; $('pinModal').classList.add('open'); $('pinError').textContent = ''; $('exitPinInput').value = ''; $('exitPinInput').focus(); }
+});
+function checkPin() {
+  const pin = $('exitPinInput').value;
+  if (pin === String(settings.exitPin || '1234')) { closePinModal(); document.body.classList.remove('kiosk-mode'); audioMax = false; try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} showToast('🔓 Разблокировано'); beep(1200, 0.1); }
+  else { $('pinError').textContent = 'Неверный PIN-код'; $('exitPinInput').value = ''; $('exitPinInput').focus(); beep(200, 0.25); }
+}
+function closePinModal() { $('pinModal').classList.remove('open'); }
+
+let coffeeWarningTimer = null;
+function showCoffeeWarning(count) {
+  const el = $('coffeeWarning');
+  if (count && count > 0) $('coffeeWarningSub').textContent = `В вашем заказе ${count} кофе. Позаботьтесь о своём здоровье!`;
+  el.classList.add('show'); if (audioMax) beep(440, 0.2);
+  clearTimeout(coffeeWarningTimer);
+  coffeeWarningTimer = setTimeout(() => el.classList.remove('show'), 5000);
+}
+
+const autoScrollState = new WeakMap();
+function startAutoScroll(el, speed = 1, pause = 800) {
+  if (!el) return; if (autoScrollState.get(el)) return;
+  let dir = 1, lastMove = Date.now();
+  const timer = setInterval(() => {
+    const max = el.scrollHeight - el.clientHeight; if (max <= 4) return;
+    const now = Date.now(); if (now - lastMove < pause) return;
+    el.scrollTop += dir * speed;
+    if (el.scrollTop >= max) { el.scrollTop = max; dir = -1; lastMove = now; }
+    if (el.scrollTop <= 0) { el.scrollTop = 0; dir = 1; lastMove = now; }
+  }, 30);
+  autoScrollState.set(el, timer);
+}
+function stopAutoScroll(el) { if (!el) return; const timer = autoScrollState.get(el); if (timer) { clearInterval(timer); autoScrollState.delete(el); } }
+
+let state = {
+  banners: [], bannerIndex: 0, bannerTimer: null,
+  cart: null, loyalty: null,
+  scanning: { active: false, mode: null, message: '', stream: null, interval: null },
+  paid: null, paidTimer: null, breakInfo: null, orders: [],
+  terminalMode: 'separate',
+  terminal: { active: false, pay: null, status: 'idle', message: '' }
+};
+
+const FALLBACK_BANNERS = [
+  { title: 'Свежий кофе каждый день', sub: 'Добро пожаловать!', icon: '☕', color: '#c98a4b' },
+  { title: '7-й кофе в подарок', sub: 'Копите с картой лояльности', icon: '🎁', color: '#8a5a2b' },
+  { title: 'Попробуйте новый раф', sub: 'Ванильный, карамельный, лавандовый', icon: '🍦', color: '#b87333' }
+];
+const BANNER_COLORS = ['#c98a4b','#8a5a2b','#b87333','#a06a34','#6d4a2c','#d4a373'];
+function buildBanners(ads) {
+  if (!Array.isArray(ads) || ads.length === 0) return FALLBACK_BANNERS;
+  return ads.map((line, i) => {
+    if (typeof line === 'object' && line !== null) return { title: line.title || '', sub: line.sub || '', icon: line.icon || ['☕','🎁','✨','🔥','💚','⭐'][i % 6], color: line.color || BANNER_COLORS[i % BANNER_COLORS.length], image: line.image || '' };
+    if (typeof line !== 'string') return FALLBACK_BANNERS[i % FALLBACK_BANNERS.length];
+    const parts = line.split('|');
+    return { title: (parts[0] || line).trim(), sub: (parts[1] || '').trim(), icon: ['☕','🎁','✨','🔥','💚','⭐'][i % 6], color: BANNER_COLORS[i % BANNER_COLORS.length], image: parts[2] ? parts[2].trim() : '' };
+  });
+}
+
+const STAGES = [{ key: 'pending', label: 'Принят' }, { key: 'cooking', label: 'Готовится' }, { key: 'ready', label: 'Готов' }];
+function stageIndex(status) { if (status === 'pending' || status === 'pending-payment') return 0; if (status === 'cooking') return 1; if (status === 'ready') return 2; return -1; }
+
+function renderQueue() {
+  const list = $('queueList');
+  const active = state.orders.filter(o => o.status !== 'done');
+  $('queueCount').textContent = active.length ? `${active.length} в работе` : '';
+  if (active.length === 0) { list.innerHTML = `<div class="queue-empty">Пока нет заказов в работе</div>`; stopAutoScroll(list); return; }
+  list.innerHTML = active.map(o => {
+    const isCancelled = o.status === 'cancelled';
+    if (isCancelled) return `<div class="q-item cancelled" data-order-id="${esc(String(o.id))}"><div class="cancel-overlay"><div>ОТМЕНЁН</div><div class="cancel-timer" id="cancel-timer-${esc(String(o.id))}">30 сек</div></div><div class="q-item-head"><div class="q-id">№${esc(String(o.id))}</div><div class="q-name">${esc(o.customerName || 'Гость')}</div></div><div class="q-timeline">${STAGES.map(() => `<div class="q-stage"><div class="q-dot"></div><div class="q-label">—</div></div>`).join('')}</div></div>`;
+    const idx = stageIndex(o.status);
+    const stagesHtml = STAGES.map((s, i) => { const done = i < idx; const current = i === idx; return `<div class="q-stage ${done ? 'done' : ''} ${current ? 'active' : ''}"><div class="q-dot"></div><div class="q-label">${s.label}</div></div>`; }).join('');
+    return `<div class="q-item" data-order-id="${esc(String(o.id))}"><div class="q-item-head"><div class="q-id">№${esc(String(o.id))}</div><div class="q-name">${esc(o.customerName || 'Гость')}</div></div><div class="q-timeline">${stagesHtml}</div></div>`;
+  }).join('');
+  setTimeout(() => { if (list.scrollHeight > list.clientHeight + 5) startAutoScroll(list, 1, 1500); else stopAutoScroll(list); }, 100);
+}
+
+/* ===== ВСТРОЕННЫЙ ТЕРМИНАЛ ===== */
+function renderBuiltinTerminal() {
+  const area = $('leftArea');
+  const t = state.terminal;
+  if (!t.active) return false;
+  if (t.status === 'idle' || t.status === 'methods') {
+    area.innerHTML = `
+      <div class="builtin-term">
+        <div class="bt-title">Оплата заказа</div>
+        <div class="bt-amount">${fmt(t.pay ? t.pay.amount : 0)}</div>
+        <div class="bt-sub">Выберите способ оплаты</div>
+        <div class="bt-methods">
+          <button class="bt-btn big" onclick="termPayCard()"><span class="bt-icon">💳</span>Картой</button>
+          <button class="bt-btn" onclick="termPayQR()"><span class="bt-icon">📱</span>QR (СБП)</button>
+          <button class="bt-btn" onclick="termCancel()"><span class="bt-icon">✕</span>Отмена</button>
+        </div>
+      </div>`;
+    return true;
+  }
+  if (t.status === 'processing') {
+    area.innerHTML = `<div class="builtin-term"><div class="bt-spinner"></div><div class="bt-title">Обработка платежа…</div><div class="bt-sub">Связь с банком</div></div>`;
+    return true;
+  }
+  if (t.status === 'success') {
+    area.innerHTML = `<div class="builtin-term"><div class="bt-success">✓</div><div class="bt-title">Оплачено!</div><div class="bt-amount">${fmt(t.pay ? t.pay.amount : 0)}</div><div class="bt-sub">Спасибо за покупку!</div></div>`;
+    return true;
+  }
+  if (t.status === 'failed') {
+    area.innerHTML = `<div class="builtin-term"><div class="bt-success" style="background:rgba(229,72,77,.15);color:#ff8a8d;border-color:#ff8a8d;">✕</div><div class="bt-title">Оплата не прошла</div><div class="bt-sub">${esc(t.message || 'Попробуйте ещё раз')}</div></div>`;
+    return true;
+  }
+  return false;
+}
+
+let termTimers = [];
+function termPayCard() {
+  state.terminal.status = 'processing'; renderLeft();
+  socket.emit('terminal-event', { status: 'processing' });
+  const timer = setTimeout(() => {
+    socket.emit('terminal-event', { status: 'approved', card: '•••• 4417', rrn: String(Math.floor(100000 + Math.random() * 900000)) });
+    state.terminal.status = 'success';
+    renderLeft();
+    setTimeout(() => { state.terminal.active = false; state.terminal.status = 'idle'; state.terminal.pay = null; renderLeft(); }, 3000);
+  }, 2000);
+  termTimers.push(timer);
+}
+function termPayQR() {
+  state.terminal.status = 'processing'; renderLeft();
+  socket.emit('terminal-event', { status: 'processing' });
+  const timer = setTimeout(() => {
+    socket.emit('terminal-event', { status: 'approved', card: 'СБП QR', rrn: String(Math.floor(100000 + Math.random() * 900000)) });
+    state.terminal.status = 'success'; renderLeft();
+    setTimeout(() => { state.terminal.active = false; state.terminal.status = 'idle'; state.terminal.pay = null; renderLeft(); }, 3000);
+  }, 2500);
+  termTimers.push(timer);
+}
+function termCancel() {
+  termTimers.forEach(clearTimeout); termTimers = [];
+  socket.emit('terminal-event', { status: 'cancelled' });
+  state.terminal.status = 'failed'; state.terminal.message = 'Платёж отменён'; renderLeft();
+  setTimeout(() => { state.terminal.active = false; state.terminal.status = 'idle'; state.terminal.pay = null; renderLeft(); }, 2500);
+}
+
+socket.on('pay-request', (data) => {
+  if (state.terminalMode !== 'customer') return;
+  state.terminal.active = true;
+  state.terminal.pay = data;
+  state.terminal.status = 'methods';
+  state.terminal.message = '';
+  renderLeft();
+  if (audioMax) beep(880, 0.2);
+});
+socket.on('pay-cancel', (data) => {
+  if (state.terminalMode !== 'customer') return;
+  if (!state.terminal.active) return;
+  state.terminal.status = 'failed';
+  state.terminal.message = data && data.reason === 'cancelled' ? 'Отменено кассой' : 'Время истекло';
+  renderLeft();
+  setTimeout(() => { state.terminal.active = false; state.terminal.status = 'idle'; state.terminal.pay = null; renderLeft(); }, 2500);
+});
+socket.on('pay-result', (data) => {
+  if (state.terminalMode !== 'customer') return;
+  if (!data.approved) return;
+  state.terminal.status = 'success'; renderLeft();
+  setTimeout(() => { state.terminal.active = false; state.terminal.status = 'idle'; state.terminal.pay = null; renderLeft(); }, 3000);
+});
+
+function renderLeft() {
+  const area = $('leftArea');
+  // Встроенный терминал имеет приоритет
+  if (state.terminalMode === 'customer' && state.terminal.active) {
+    if (renderBuiltinTerminal()) return;
+  }
+  if (state.scanning.active) { /* ... скан как было ... */ renderScan(area); return; }
+  if (state.paid) { area.innerHTML = `<div class="center-state"><div class="cs-icon ok">✓</div><div class="cs-title">Оплачено!</div><div class="cs-amount">${fmt(state.paid.total)}</div><div class="cs-sub">Спасибо за покупку!</div></div>`; return; }
+  if (state.breakInfo) { area.innerHTML = `<div class="center-state"><div class="cs-icon break">☕</div><div class="cs-title">Скоро вернёмся</div><div class="cs-sub">Сейчас у нас перерыв.</div></div>`; return; }
+  if (state.cart && state.cart.items && state.cart.items.length > 0) { renderOrder(area); return; }
+  renderIdle(area);
+}
+
+function renderScan(area) {
+  if (state.scanning.mode === 'camera') {
+    area.innerHTML = `<div class="scan-wrap"><div class="scan-title">Наведите карту на экран</div><div class="scan-sub" id="scanMessage">${esc(state.scanning.message || 'Покажите QR-код карты')}</div><div class="scan-video-wrap"><video id="scanVideo" autoplay playsinline muted></video><div class="scan-frame"></div></div></div>`;
+    if (state.scanning.stream) { const v = $('scanVideo'); if (v) { v.srcObject = state.scanning.stream; v.play().catch(() => {}); } }
+  } else {
+    area.innerHTML = `<div class="scan-wrap"><div class="scan-title">Введите код карты</div><div class="scan-sub">Камера недоступна — введите код вручную</div><div class="manual-form"><input class="manual-input" id="manualInput" placeholder="LOY-123456" autocomplete="off"><button class="manual-btn" onclick="submitManual()">Продолжить</button></div><div class="scan-sub" id="scanMessage"></div></div>`;
+    setTimeout(() => { const i = $('manualInput'); if (i) i.focus(); }, 80);
+    const inp = $('manualInput'); if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') submitManual(); });
+  }
+}
+
+function renderOrder(area) {
+  const items = state.cart.items;
+  const total = state.cart.total || items.reduce((s, it) => s + (it.price || 0) * (it.qty || it.quantity || 1), 0);
+  const custName = state.cart.customerName || '';
+  const promo = state.cart.promo;
+  const loy = state.cart.loyalty || state.loyalty;
+  let loyaltyHtml = '';
+  if (loy) {
+    const showQr = loy.source === 'scan';
+    loyaltyHtml = `<div class="loyalty-wrap ${showQr ? '' : 'no-qr'}">${showQr ? `<div class="loyalty-qr" id="loyaltyQr"></div>` : ''}<div class="loyalty-info"><div class="loyalty-name">${esc(loy.name || 'Клиент')}</div><div class="loyalty-meta">${esc(loy.loyaltyCode || '')}</div><div class="loyalty-bonus">Бонусов: ${fmt(loy.bonus || 0)}</div>${loy.freeCoffeeAvailable ? `<div class="loyalty-free">🎁 Доступен бесплатный кофе!</div>` : `<div class="loyalty-meta">Кофе: ${loy.coffeeCount || 0}/7</div>`}</div></div>`;
+  } else if (custName) loyaltyHtml = `<div class="customer-name-badge">👤 ${esc(custName)}</div>`;
+  else loyaltyHtml = `<div class="forming">Формируется…</div>`;
+  const promoHtml = promo ? `<div class="promo-line">🏷️ Промокод ${esc(promo.code)}: −${fmt(promo.discount || 0)}</div>` : '';
+  area.innerHTML = `<div class="order-wrap" id="orderWrap"><div class="order-head"><div class="order-title">Ваш заказ</div><div class="order-total">${fmt(total)}</div></div><div class="order-items">${items.map(it => `<div class="order-item"><div class="oi-name"><span class="oi-qty">×${it.qty || it.quantity || 1}</span>${esc(it.name)}</div><div class="oi-price">${fmt((it.price || 0) * (it.qty || it.quantity || 1))}</div></div>`).join('')}</div>${promoHtml}${loyaltyHtml}</div>`;
+  if (loy && loy.source === 'scan') renderLoyaltyQr(loy);
+  setTimeout(() => { const ow = $('orderWrap'); if (ow && ow.scrollHeight > ow.clientHeight + 5) startAutoScroll(ow, 1, 2000); }, 100);
+}
+
+function renderIdle(area) {
+  stopAutoScroll($('leftArea'));
+  const bannersHtml = state.banners.length ? state.banners.map((b, i) => {
+    const bg = b.image ? `background-image:url('${esc(b.image)}');background-size:cover;background-position:center;` : `background:linear-gradient(135deg, ${b.color}, ${b.color}cc)`;
+    return `<div class="banner-slide ${i === state.bannerIndex ? 'active' : ''} ${b.image ? 'has-image' : ''}" style="${bg}">${!b.image ? `<div class="banner-icon">${esc(b.icon)}</div>` : ''}<div class="banner-title">${esc(b.title)}</div>${b.sub ? `<div class="banner-sub">${esc(b.sub)}</div>` : ''}</div>`;
+  }).join('') + `<div class="banner-dots">${state.banners.map((_, i) => `<div class="banner-dot ${i === state.bannerIndex ? 'active' : ''}" onclick="showBanner(${i})"></div>`).join('')}</div>` : `<div class="banner-slide active" style="background:var(--panel)"><div class="banner-title">Добро пожаловать!</div></div>`;
+  const baristaPhotoBlock = settings.baristaPhoto ? `<div style="position:absolute;bottom:12px;right:12px;width:70px;height:70px;border-radius:50%;overflow:hidden;border:2px solid var(--caramel);box-shadow:0 6px 16px rgba(0,0,0,.5);z-index:4;"><img src="${esc(settings.baristaPhoto)}" style="width:100%;height:100%;object-fit:cover;"></div>` : '';
+  const logoBlock = settings.logoUrl ? `<div style="position:absolute;top:12px;left:12px;width:48px;height:48px;border-radius:12px;overflow:hidden;background:#fff;z-index:4;box-shadow:0 4px 14px rgba(0,0,0,.4);"><img src="${esc(settings.logoUrl)}" style="width:100%;height:100%;object-fit:contain;padding:4px;"></div>` : '';
+  area.innerHTML = `<div class="banner-wrap">${bannersHtml}${logoBlock}${baristaPhotoBlock}</div><div class="idle-qr-block"><div class="idle-qr-box" id="idleQrBox"></div><div class="idle-qr-text"><div class="idle-qr-title">Карта лояльности</div><div class="idle-qr-sub">Отсканируйте QR-код камерой телефона — получите карту с бонусами и 7-м кофе в подарок</div></div></div>`;
+  renderIdleQr();
+}
+
+function renderIdleQr() { const box = $('idleQrBox'); if (!box || typeof QRCode === 'undefined') return; box.innerHTML = ''; try { new QRCode(box, { text: location.origin + '/loyalty', width: 90, height: 90, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M }); } catch (e) {} }
+function renderLoyaltyQr(loy) { const box = $('loyaltyQr'); if (!box || typeof QRCode === 'undefined') return; box.innerHTML = ''; try { new QRCode(box, { text: loy.loyaltyCode || '', width: 56, height: 56, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M }); } catch (e) {} }
+function showBanner(idx) { state.bannerIndex = idx; if (!state.cart || !state.cart.items || state.cart.items.length === 0) renderLeft(); }
+function startBannerRotation() { clearInterval(state.bannerTimer); if (state.banners.length <= 1) return; state.bannerTimer = setInterval(() => { if (document.hidden) return; state.bannerIndex = (state.bannerIndex + 1) % state.banners.length; if (!state.cart || !state.cart.items || state.cart.items.length === 0) renderLeft(); }, 5000); }
+
+async function startScan() {
+  state.scanning.active = true; state.scanning.mode = 'camera'; state.scanning.message = 'Покажите QR-код карты'; renderLeft();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { state.scanning.mode = 'manual'; renderLeft(); return; }
+  try {
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'user' } } }); }
+    catch (e1) { stream = await navigator.mediaDevices.getUserMedia({ video: true }); }
+    state.scanning.stream = stream;
+    const video = $('scanVideo'); if (!video) return;
+    video.srcObject = stream; await video.play().catch(() => {});
+    startScanLoop();
+  } catch (e) { state.scanning.mode = 'manual'; renderLeft(); }
+}
+function startScanLoop() {
+  clearInterval(state.scanning.interval);
+  state.scanning.interval = setInterval(() => {
+    if (!state.scanning.active) return;
+    const video = $('scanVideo'); if (!video || video.readyState < 2 || !video.videoWidth) return;
+    const canvas = document.createElement('canvas'); canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true }); ctx.drawImage(video, 0, 0);
+    try {
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      if (typeof jsQR === 'undefined') return;
+      const qr = jsQR(img.data, img.width, img.height);
+      if (qr && qr.data) { socket.emit('scan-result', { code: qr.data }); stopScanCamera(); const msg = $('scanMessage'); if (msg) msg.textContent = 'Код отправлен…'; }
+    } catch (err) {}
+  }, 300);
+}
+function stopScanCamera() { clearInterval(state.scanning.interval); state.scanning.interval = null; if (state.scanning.stream) { state.scanning.stream.getTracks().forEach(t => t.stop()); state.scanning.stream = null; } }
+function stopScan() { stopScanCamera(); state.scanning.active = false; state.scanning.mode = null; renderLeft(); }
+function submitManual() { const inp = $('manualInput'); if (!inp) return; const val = inp.value.trim().toUpperCase(); if (!val) return; socket.emit('scan-result', { code: val }); const msg = $('scanMessage'); if (msg) msg.textContent = 'Код отправлен…'; }
+
+socket.on('scan-start', () => startScan());
+socket.on('scan-cancel', () => stopScan());
+socket.on('scan-result', (res) => {
+  if (!state.scanning.active) return;
+  if (res && res.ok) { state.loyalty = { ...res.customer, source: 'scan' }; stopScanCamera(); setTimeout(() => { stopScan(); }, 1200); }
+  else { const msg = $('scanMessage'); if (msg) msg.textContent = (res && res.error) || 'Карта не найдена'; }
+});
+
+socket.on('coffee-warning', (d) => showCoffeeWarning(d && d.count));
+
+socket.on('cart-update', (cart) => {
+  state.cart = cart;
+  if (cart && cart.loyalty) state.loyalty = { ...(state.loyalty || {}), ...cart.loyalty };
+  if (!state.scanning.active && !(state.terminalMode === 'customer' && state.terminal.active)) renderLeft();
+});
+
+socket.on('order-paid', (order) => {
+  state.paid = order; state.cart = null; state.loyalty = null;
+  renderLeft(); if (audioMax) beep(1320, 0.2);
+  clearTimeout(state.paidTimer);
+  state.paidTimer = setTimeout(() => { state.paid = null; renderLeft(); }, 5000);
+});
+
+socket.on('active-orders', (orders) => { state.orders = Array.isArray(orders) ? orders : []; renderQueue(); });
+socket.on('new-order', (order) => {
+  // Клиент НЕ видит pending-payment
+  if (order.status === 'pending-payment') return;
+  const i = state.orders.findIndex(o => o.id === order.id);
+  if (i === -1) state.orders.push(order); else state.orders[i] = { ...state.orders[i], ...order };
+  renderQueue(); if (audioMax) beep(880, 0.15);
+});
+socket.on('order-status-update', (order) => {
+  const i = state.orders.findIndex(o => o.id === order.id);
+  if (i !== -1) state.orders[i] = { ...state.orders[i], ...order };
+  renderQueue();
+});
+socket.on('order-removed', (id) => {
+  const idx = state.orders.findIndex(o => String(o.id) === String(id));
+  if (idx === -1) return;
+  state.orders[idx].status = 'cancelled'; renderQueue();
+  let left = 30;
+  const tick = setInterval(() => { left--; const t = document.getElementById('cancel-timer-' + id); if (t) t.textContent = left + ' сек'; if (left <= 0) clearInterval(tick); }, 1000);
+  setTimeout(() => { clearInterval(tick); state.orders = state.orders.filter(o => String(o.id) !== String(id)); renderQueue(); }, 30000);
+});
+socket.on('order-done', (id) => { state.orders = state.orders.filter(o => String(o.id) !== String(id)); renderQueue(); });
+socket.on('break-started', (b) => { state.breakInfo = b; if (!state.scanning.active) renderLeft(); });
+socket.on('break-ended', () => { state.breakInfo = null; renderLeft(); });
+socket.on('settings-updated', () => {
+  fetch('/api/settings').then(r => r.json()).then(s => { settings = s; state.banners = buildBanners(s.ads); state.bannerIndex = 0; renderLeft(); startBannerRotation(); }).catch(() => {});
+});
+socket.on('terminal-mode-changed', (d) => {
+  state.terminalMode = d.mode;
+  if (d.mode === 'customer') socket.emit('role', 'terminal');
+  renderLeft();
+  showToast(d.mode === 'customer' ? 'Терминал теперь здесь' : 'Терминал на отдельном устройстве');
+});
+
+async function init() {
+  try { const s = await fetch('/api/settings').then(r => r.json()); settings = s; state.banners = buildBanners(s.ads); } catch (e) { state.banners = buildBanners([]); }
+  try { const tm = await fetch('/api/terminal-mode').then(r => r.json()); state.terminalMode = tm.mode || 'separate'; } catch (e) {}
+  renderQueue(); renderLeft(); startBannerRotation();
+}
+init();
+</script>
+</body>
+</html>

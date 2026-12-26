@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Сбербанк · Терминал</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{height:100%}
+body{background:#000;color:#fff;overflow:hidden;font-family:'Inter',sans-serif;display:flex;justify-content:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+.device{width:100%;max-width:440px;height:100dvh;display:flex;flex-direction:column;background:#0a0f18;position:relative;overflow:hidden;}
+#kioskTriggerArea{position:fixed;top:0;left:0;width:100px;height:100px;z-index:10002;display:none;cursor:default;touch-action:manipulation;}
+body.kiosk-mode #kioskTriggerArea{display:block;}
+body.kiosk-mode .btn-fullscreen{display:none!important;}
+body.kiosk-mode::after{content:'';position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 0 4px rgba(33,160,56,.3);z-index:9999;}
+#toastContainer{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:10005;display:flex;flex-direction:column;gap:10px;}
+.toast{background:rgba(30,41,59,.9);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);color:#fff;padding:12px 24px;border-radius:12px;font-weight:700;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);animation:toastIn .3s ease;display:flex;align-items:center;gap:10px;text-align:center;}
+@keyframes toastIn{from{opacity:0;transform:translateY(-20px);}to{opacity:1;transform:none;}}
+.header{height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:absolute;top:0;left:0;right:0;z-index:10;}
+.conn{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#94a3b8;}
+.conn i{width:8px;height:8px;border-radius:50%;background:#ef4444;display:block;transition:.3s;}
+.conn.online{color:#21A038;}
+.conn.online i{background:#21A038;box-shadow:0 0 8px rgba(33,160,56,.5);}
+.screen{flex:1;display:flex;flex-direction:column;position:relative;overflow-y:auto;scrollbar-width:none;}
+.screen::-webkit-scrollbar{display:none;}
+
+.idle-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;position:relative;background:linear-gradient(135deg,#021a0a,#064e2a,#0f8a4a,#064e2a,#021a0a);background-size:400% 400%;animation:gradientBG 8s ease infinite;}
+@keyframes gradientBG{0%{background-position:0% 50%;}50%{background-position:100% 50%;}100%{background-position:0% 50%;}}
+.idle-logo{width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.05);display:grid;place-items:center;font-size:60px;backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);margin-bottom:25px;animation:pulse-soft 3s infinite;box-shadow:0 0 50px rgba(33,160,56,.2);}
+@keyframes pulse-soft{0%,100%{box-shadow:0 0 50px rgba(33,160,56,.2);}50%{box-shadow:0 0 80px rgba(33,160,56,.4);}}
+.idle-title{font-size:32px;font-weight:900;color:#fff;text-shadow:0 4px 15px rgba(0,0,0,.3);letter-spacing:1px;}
+.idle-sub{font-size:16px;color:rgba(255,255,255,.6);margin-top:10px;font-weight:600;}
+
+.pay-screen{display:flex;flex-direction:column;height:100%;padding:20px;background:radial-gradient(circle at top right,#0f2e1f,#0a0d14,#000);animation:fadeIn .4s ease;position:relative;}
+@keyframes fadeIn{from{opacity:0;transform:scale(.98);}to{opacity:1;transform:scale(1);}}
+.top-bar{display:flex;justify-content:flex-end;padding-top:10px;}
+.close-btn{width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,.05);color:#fff;font-size:18px;display:grid;place-items:center;cursor:pointer;}
+.amount-section{text-align:center;margin:5px 0 20px;}
+.amount-label{font-size:14px;font-weight:600;color:#94a3b8;text-transform:lowercase;margin-bottom:5px;letter-spacing:1px;}
+.amount-value{font-size:52px;font-weight:900;color:#fff;letter-spacing:-2px;text-shadow:0 4px 20px rgba(0,0,0,.5);}
+
+.card-pay-area{display:flex;flex-direction:column;align-items:center;margin-bottom:25px;}
+.card-pay-title{font-size:12px;font-weight:600;color:rgba(255,255,255,.7);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px;}
+.bank-card{width:100%;max-width:320px;height:190px;border-radius:20px;background:linear-gradient(135deg,#042611,#0a5e2e,#139845,#0a5e2e,#042611);background-size:400% 400%;animation:cardGradient 5s ease infinite;box-shadow:0 20px 40px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.2);position:relative;cursor:pointer;padding:22px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .2s cubic-bezier(.175,.885,.32,1.275),box-shadow .2s ease;border:1px solid rgba(255,255,255,.15);overflow:hidden;}
+@keyframes cardGradient{0%{background-position:0% 50%;}50%{background-position:100% 50%;}100%{background-position:0% 50%;}}
+.bank-card:active{transform:scale(.96) translateY(2px);box-shadow:0 10px 20px rgba(0,0,0,.5);}
+.bank-card::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle,rgba(255,255,255,.1) 0%,transparent 60%);transform:rotate(30deg);pointer-events:none;}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;z-index:1;}
+.card-chip{width:45px;height:35px;background:linear-gradient(135deg,#f8e473,#d4af37,#b8860b);border-radius:6px;position:relative;overflow:hidden;box-shadow:0 2px 5px rgba(0,0,0,.3);}
+.card-nfc-icon{width:26px;height:26px;border:2px solid rgba(255,255,255,.6);border-radius:50%;border-left-color:transparent;border-bottom-color:transparent;transform:rotate(45deg);opacity:.8;}
+.card-middle{display:flex;align-items:center;justify-content:center;z-index:1;margin:10px 0;}
+.card-number{font-family:'Courier New',monospace;font-size:22px;letter-spacing:4px;color:#fff;text-shadow:0 2px 5px rgba(0,0,0,.5);font-weight:700;}
+.card-bottom{display:flex;justify-content:space-between;align-items:flex-end;z-index:1;}
+.card-holder{font-size:12px;font-weight:600;color:rgba(255,255,255,.8);text-transform:uppercase;letter-spacing:1px;}
+.card-brand{font-size:22px;font-weight:900;color:#fff;letter-spacing:-1px;font-style:italic;}
+
+.pay-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;flex:1;min-height:160px;}
+.pay-card{border-radius:24px;border:1px solid rgba(255,255,255,.05);padding:20px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;text-align:left;position:relative;overflow:hidden;background:rgba(255,255,255,.03);backdrop-filter:blur(20px);box-shadow:0 10px 30px rgba(0,0,0,.2);}
+.pc-title{font-size:18px;font-weight:900;color:#fff;line-height:1.1;}
+.pc-icon{font-size:40px;align-self:flex-end;margin-top:15px;}
+.pc-arrow{width:32px;height:32px;border-radius:50%;background:#21A038;color:#fff;display:grid;place-items:center;font-size:16px;align-self:flex-start;margin-top:auto;box-shadow:0 4px 15px rgba(33,160,56,.4);}
+.pc-qr-icon{font-size:50px;align-self:center;margin-top:10px;opacity:.8;}
+
+.tip-screen{display:flex;flex-direction:column;height:100%;padding:20px;background:radial-gradient(circle at top right,#0f2e1f,#0a0d14,#000);animation:fadeIn .4s ease;}
+.tip-header{text-align:center;margin-top:20px;margin-bottom:20px;}
+.tip-title{font-size:26px;font-weight:900;color:#fff;margin-bottom:10px;}
+.tip-barista-info{font-size:15px;color:#94a3b8;line-height:1.5;}
+.tip-barista-info b{color:#21A038;font-weight:800;}
+.tip-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;}
+.tip-btn{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(10px);}
+.tip-percent{font-size:28px;font-weight:900;color:#21A038;margin-bottom:5px;}
+.tip-amount{font-size:14px;font-weight:600;color:#94a3b8;}
+.tip-btn.no-tip{grid-column:span 2;background:transparent;border:1px solid rgba(255,255,255,.05);margin-top:5px;}
+.tip-btn.no-tip .tip-percent{font-size:18px;color:#94a3b8;margin-bottom:0;}
+
+.pin-screen{display:flex;flex-direction:column;height:100%;align-items:center;animation:fadeIn .3s ease;padding:20px;background:#0a0d14;}
+.pin-title{font-size:24px;font-weight:800;color:#fff;margin-bottom:8px;margin-top:20px;}
+.pin-sub{font-size:14px;color:#94a3b8;}
+.pin-amount{font-size:36px;font-weight:900;color:#21A038;margin-top:10px;letter-spacing:-1px;}
+.pin-dots{display:flex;gap:20px;margin:40px 0 40px;}
+.pin-dot{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.1);transition:.2s ease;}
+.pin-dot.filled{background:#21A038;transform:scale(1.15);box-shadow:0 0 20px rgba(33,160,56,.6);}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%;max-width:340px;margin-top:auto;margin-bottom:20px;}
+.key{height:70px;border-radius:22px;border:none;background:rgba(255,255,255,.05);color:#fff;font-size:28px;font-weight:700;cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(10px);}
+.key:active{background:rgba(255,255,255,.15);transform:scale(.94);}
+.key.empty{background:transparent;pointer-events:none;}
+.key.action{background:rgba(255,255,255,.08);color:#94a3b8;font-size:22px;}
+
+.smile-screen{display:flex;flex-direction:column;height:100%;align-items:center;justify-content:center;animation:fadeIn .3s ease;position:relative;background:#0a0d14;}
+.camera-container{width:280px;height:280px;border-radius:50%;overflow:hidden;border:4px solid #21A038;position:relative;margin-bottom:30px;background:#000;display:flex;align-items:center;justify-content:center;box-shadow:0 0 60px rgba(33,160,56,.3);}
+#videoElement{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);}
+.camera-overlay{position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 50px rgba(0,0,0,.6);pointer-events:none;}
+.smile-title{font-size:26px;font-weight:900;color:#fff;margin-bottom:10px;text-align:center;}
+.smile-sub{font-size:15px;color:#94a3b8;text-align:center;max-width:300px;line-height:1.5;}
+.smile-amount{font-size:32px;font-weight:900;color:#21A038;margin-top:15px;letter-spacing:-1px;}
+.smile-progress{width:280px;height:8px;background:rgba(255,255,255,.1);border-radius:4px;margin-top:25px;overflow:hidden;display:none;}
+.smile-progress-bar{height:100%;width:0%;background:#21A038;transition:width .1s;box-shadow:0 0 15px #21A038;}
+.smile-status{font-size:15px;font-weight:700;color:#94a3b8;margin-top:15px;height:20px;text-align:center;}
+
+.qr-screen{display:flex;flex-direction:column;height:100%;align-items:center;justify-content:center;animation:fadeIn .3s ease;padding:20px;background:#0a0d14;}
+.qr-title{font-size:26px;font-weight:900;color:#fff;margin-bottom:8px;text-align:center;}
+.qr-sub{font-size:14px;color:#94a3b8;margin-bottom:25px;text-align:center;}
+.qr-amount{font-size:36px;font-weight:900;color:#21A038;margin-bottom:25px;letter-spacing:-1px;}
+.qr-container{background:#fff;border-radius:28px;padding:25px;box-shadow:0 20px 50px rgba(0,0,0,.5);display:grid;place-items:center;}
+.qr-hint{margin-top:30px;font-size:14px;color:#94a3b8;text-align:center;max-width:260px;line-height:1.6;}
+.qr-loader{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:25px;font-size:15px;font-weight:600;color:#21A038;}
+
+.processing-screen,.result-screen{display:flex;flex-direction:column;height:100%;align-items:center;justify-content:center;animation:fadeIn .3s ease;background:#0a0d14;padding:20px;}
+.spinner{width:100px;height:100px;border-radius:50%;border:8px solid rgba(255,255,255,.05);border-top-color:#21A038;animation:spin 1s linear infinite;margin-bottom:35px;box-shadow:0 0 30px rgba(33,160,56,.2);}
+@keyframes spin{to{transform:rotate(360deg);}}
+.proc-title{font-size:26px;font-weight:900;color:#fff;margin-bottom:8px;}
+.proc-sub{font-size:15px;color:#94a3b8;}
+
+.result-icon{width:140px;height:140px;border-radius:50%;display:grid;place-items:center;font-size:80px;font-weight:900;margin-bottom:35px;}
+.result-ok{background:rgba(33,160,56,.1);color:#21A038;border:5px solid #21A038;box-shadow:0 0 60px rgba(33,160,56,.3);}
+.result-err{background:rgba(239,68,68,.1);color:#ef4444;border:5px solid #ef4444;box-shadow:0 0 60px rgba(239,68,68,.3);}
+.result-title{font-size:32px;font-weight:900;color:#fff;margin-bottom:12px;text-align:center;}
+.result-sub{font-size:16px;color:#94a3b8;text-align:center;line-height:1.5;}
+.result-amount{font-size:28px;font-weight:900;color:#21A038;margin-top:10px;}
+
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:10003;}
+.overlay.open{display:flex;}
+.modal{width:min(340px,100%);background:#0f172a;border:1px solid rgba(255,255,255,.1);border-radius:28px;padding:30px;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,.5);}
+.modal-title{font-size:20px;font-weight:900;color:#fff;margin-bottom:10px;}
+.modal-sub{font-size:13px;color:#94a3b8;margin-bottom:20px;}
+.pin-input{width:100%;background:#0a0d14;border:2px solid rgba(255,255,255,.1);border-radius:16px;padding:16px;text-align:center;font-size:24px;letter-spacing:10px;color:#fff;outline:none;}
+.pin-input:focus{border-color:#21A038;}
+.btn-confirm{width:100%;height:52px;border-radius:16px;border:none;background:#21A038;color:#fff;font-size:16px;font-weight:800;margin-top:15px;cursor:pointer;}
+.btn-cancel{width:100%;height:48px;border-radius:16px;border:2px solid rgba(255,255,255,.1);background:transparent;color:#94a3b8;font-size:14px;font-weight:700;margin-top:10px;cursor:pointer;}
+
+.btn-main{width:100%;height:56px;border-radius:16px;border:none;background:linear-gradient(135deg,#21A038,#178a2c);color:#fff;font-size:16px;font-weight:800;cursor:pointer;margin-top:16px;}
+.btn-main:active{transform:scale(.97);}
+.btn-ghost{width:100%;height:50px;border-radius:16px;background:transparent;color:#94a3b8;border:1px solid rgba(255,255,255,.1);font-size:14px;font-weight:700;cursor:pointer;margin-top:10px;}
+</style>
+</head>
+<body>
+
+<div id="kioskTriggerArea"></div>
+<div id="toastContainer"></div>
+
+<div class="device">
+  <header class="header">
+    <div class="conn" id="conn"><i></i><span id="connText">Онлайн</span></div>
+    <button class="btn-fullscreen" onclick="toggleKiosk()" style="background:transparent;border:none;color:#94a3b8;font-size:20px;cursor:pointer">⛶</button>
+  </header>
+  <main class="screen" id="screen"></main>
+</div>
+
+<div class="overlay" id="pinModal">
+  <div class="modal">
+    <div class="modal-title">🔒 Выход из режима</div>
+    <div class="modal-sub">Введите PIN-код для разблокировки</div>
+    <input type="password" id="exitPinInput" maxlength="4" placeholder="••••" class="pin-input" onkeydown="if(event.key==='Enter')checkPin()">
+    <button class="btn-confirm" onclick="checkPin()">Разблокировать</button>
+    <button class="btn-cancel" onclick="closeModal('pinModal')">Отмена</button>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const screenEl = $('screen');
+const money = n => new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.round(n * 100) / 100) + ' ₽';
+
+let currentPay = null;
+let pin = '';
+let state = 'idle';
+let resetTimer = null;
+let actx = null;
+let settings = {};
+let qrCodeInstance = null;
+let serverInfo = { ip: '127.0.0.1', port: 3000 };
+let isKiosk = false;
+
+let videoStream = null;
+let faceDetectionInterval = null;
+let isModelsLoaded = false;
+
+/* REFUND-состояние */
+let refundOrderId = null;
+let refundAmount = 0;
+let refundState = 'idle'; // idle | card | processing | success | failed
+
+fetch('/api/info').then(r => r.json()).then(info => { serverInfo = info; });
+
+function beep(freq, dur, vol = 0.08, type = 'sine') {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+    o.connect(g).connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + dur);
+  } catch (e) {}
+}
+function vibe(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
+document.addEventListener('click', e => { if (e.target.closest('button')) beep(1000, .04, 0.03); });
+function sendStatus(status) { socket.emit('terminal-action', { status }); }
+
+function showToast(text) {
+  const container = $('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = text;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.3s'; setTimeout(() => toast.remove(), 300); }, 4000);
+}
+
+function stopCamera() {
+  if (faceDetectionInterval) { clearInterval(faceDetectionInterval); faceDetectionInterval = null; }
+  if (videoStream) { videoStream.getTracks().forEach(track => track.stop()); videoStream = null; }
+}
+
+function toggleKiosk() {
+  isKiosk = !isKiosk;
+  if (isKiosk) {
+    document.body.classList.add('kiosk-mode');
+    showToast('🔒 Экран заблокирован.<br>Трижды нажмите в левый верхний угол для выхода.');
+    try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(e => console.log(e)); } catch(e) {}
+  } else {
+    document.body.classList.remove('kiosk-mode');
+    try { if (document.exitFullscreen) document.exitFullscreen(); } catch(e) {}
+  }
+}
+
+let tapCount = 0, tapTimer = null;
+$('kioskTriggerArea').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  tapCount++;
+  if (tapCount === 1) tapTimer = setTimeout(() => { tapCount = 0; }, 1000);
+  if (tapCount === 3) {
+    clearTimeout(tapTimer); tapCount = 0;
+    openModal('pinModal'); $('exitPinInput').value = ''; $('exitPinInput').focus();
+  }
+});
+
+function checkPin() {
+  if ($('exitPinInput').value === (settings.exitPin || '1234')) {
+    closeModal('pinModal'); document.body.classList.remove('kiosk-mode');
+    try { if (document.fullscreenElement) document.exitFullscreen(); } catch(e) {}
+    showToast('🔓 Экран разблокирован'); beep(1200, .1); vibe(40);
+  } else { beep(200, .3, 0.15, 'sawtooth'); vibe([60, 80, 60]); $('exitPinInput').value = ''; }
+}
+function openModal(id) { $(id).classList.add('open'); }
+function closeModal(id) { $(id).classList.remove('open'); }
+
+/* ================= ЭКРАНЫ ================= */
+function renderIdle() {
+  state = 'idle';
+  refundState = 'idle';
+  refundOrderId = null;
+  refundAmount = 0;
+  stopCamera();
+  if (qrCodeInstance) { qrCodeInstance.clear(); qrCodeInstance = null; }
+  screenEl.innerHTML = `
+    <div class="idle-screen">
+      <div class="idle-logo">С</div>
+      <div class="idle-title">Терминал готов</div>
+      <div class="idle-sub">Ожидание запроса от кассы</div>
+    </div>`;
+}
+
+function renderPayMethods() {
+  state = 'methods';
+  sendStatus('Ожидание выбора способа оплаты');
+  screenEl.innerHTML = `
+    <div class="pay-screen">
+      <div class="top-bar"><button class="close-btn" onclick="cancelPayment()">✕</button></div>
+      <div class="amount-section">
+        <div class="amount-label">к оплате</div>
+        <div class="amount-value">${money(currentPay.baseAmount)}</div>
+      </div>
+      <div class="card-pay-area">
+        <div class="card-pay-title">Вы можете оплатить картой</div>
+        <div class="bank-card" onclick="startCard()">
+          <div class="card-top"><div class="card-chip"></div><div class="card-nfc-icon"></div></div>
+          <div class="card-middle"><div class="card-number">•••• 4417</div></div>
+          <div class="card-bottom"><div class="card-holder">COFFEE POS</div><div class="card-brand">СБЕР</div></div>
+        </div>
+      </div>
+      <div class="pay-grid">
+        <button class="pay-card smile" onclick="startSmile()">
+          <div class="pc-title">оплатить<br>улыбкой</div>
+          <div class="pc-icon">😊</div>
+          <div class="pc-arrow">→</div>
+        </button>
+        <button class="pay-card qr" onclick="startQR()">
+          <div class="pc-title">оплатить<br>по QR</div>
+          <div class="pc-qr-icon">🔲</div>
+        </button>
+      </div>
+    </div>`;
+}
+
+function renderTipScreen() {
+  state = 'tip';
+  sendStatus('Выбор чаевых');
+  const base = currentPay.baseAmount;
+  const tip10 = Math.round(base * 0.1);
+  const tip20 = Math.round(base * 0.2);
+  const tip30 = Math.round(base * 0.3);
+  const tip40 = Math.round(base * 0.4);
+  const baristaName = currentPay.baristaName;
+  const isAdmin = baristaName === 'В кофейню';
+  const headerText = isAdmin ? 'Оставить чаевые?' : `Бариста <b>${baristaName}</b> будет очень рад!`;
+  screenEl.innerHTML = `
+    <div class="tip-screen">
+      <div class="tip-header">
+        <div class="tip-title">Оставить чаевые?</div>
+        <div class="tip-barista-info">${headerText}</div>
+      </div>
+      <div class="tip-grid">
+        <button class="tip-btn" onclick="selectTip(0.1)"><div class="tip-percent">10%</div><div class="tip-amount">+ ${money(tip10)}</div></button>
+        <button class="tip-btn" onclick="selectTip(0.2)"><div class="tip-percent">20%</div><div class="tip-amount">+ ${money(tip20)}</div></button>
+        <button class="tip-btn" onclick="selectTip(0.3)"><div class="tip-percent">30%</div><div class="tip-amount">+ ${money(tip30)}</div></button>
+        <button class="tip-btn" onclick="selectTip(0.4)"><div class="tip-percent">40%</div><div class="tip-amount">+ ${money(tip40)}</div></button>
+        <button class="tip-btn no-tip" onclick="selectTip(0)"><div class="tip-percent">Без чаевых</div></button>
+      </div>
+    </div>`;
+}
+
+function selectTip(percent) {
+  currentPay.tipAmount = Math.round(currentPay.baseAmount * percent);
+  currentPay.finalAmount = currentPay.baseAmount + currentPay.tipAmount;
+  currentPay.tipSelected = true;
+  beep(1046, .1); vibe(30);
+  if (currentPay.finalAmount > 1000) renderPin();
+  else processPayment('Оплата картой');
+}
+
+function renderCardTap() {
+  state = 'card-tap';
+  sendStatus('Ожидание прикладывания карты');
+  beep(880, .1); vibe(30);
+  screenEl.innerHTML = `<div class="processing-screen"><div class="spinner"></div><div class="proc-title">Чтение карты...</div><div class="proc-sub">Не убирайте карту</div></div>`;
+  setTimeout(() => {
+    if (state !== 'card-tap') return;
+    beep(1046, .1); vibe(40);
+    if (currentPay.baseAmount > 500 && !currentPay.tipSelected) renderTipScreen();
+    else checkFraudAndProcess('Оплата картой');
+  }, 1500);
+}
+
+function renderPin() {
+  state = 'pin'; pin = '';
+  sendStatus('Клиент вводит ПИН-код');
+  screenEl.innerHTML = `
+    <div class="pin-screen">
+      <div class="pin-title">Введите ПИН-код</div>
+      <div class="pin-sub">Для подтверждения оплаты</div>
+      <div class="pin-amount">${money(currentPay.finalAmount)}</div>
+      <div class="pin-dots" id="pinDots">
+        <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+      </div>
+      <div class="keypad">
+        ${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k => {
+          if (k === '') return `<div class="key empty"></div>`;
+          if (k === '⌫') return `<button class="key action" onclick="pressKey('del')">⌫</button>`;
+          return `<button class="key" onclick="pressKey('${k}')">${k}</button>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
+async function renderSmileScan() {
+  state = 'smile';
+  sendStatus('Сканирование лица');
+  beep(880, .1); vibe(30);
+  screenEl.innerHTML = `
+    <div class="smile-screen">
+      <div class="camera-container">
+        <video id="videoElement" autoplay playsinline muted></video>
+        <div class="camera-overlay"></div>
+      </div>
+      <div class="smile-title">Улыбнитесь!</div>
+      <div class="smile-sub">Смотрите прямо в камеру для оплаты</div>
+      <div class="smile-amount">${money(currentPay.baseAmount)}</div>
+      <div class="smile-progress" id="smileProgress"><div class="smile-progress-bar" id="smileProgressBar"></div></div>
+      <div class="smile-status" id="smileStatus">Загрузка камеры...</div>
+    </div>`;
+  const video = $('videoElement');
+  const statusEl = $('smileStatus');
+  const progressBar = $('smileProgressBar');
+  const progressWrapper = $('smileProgress');
+  try {
+    videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+    video.srcObject = videoStream;
+    video.onloadedmetadata = async () => {
+      statusEl.textContent = 'Загрузка нейросети...';
+      try {
+        if (!isModelsLoaded) {
+          const MODEL_URL = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';
+          await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+          await faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL);
+          isModelsLoaded = true;
+        }
+        statusEl.textContent = 'Ищем вашу улыбку...';
+        progressWrapper.style.display = 'block';
+        faceDetectionInterval = setInterval(async () => {
+          if (state !== 'smile' || !video.videoWidth) return;
+          const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions()).withFaceExpressions();
+          if (detections.length > 0) {
+            const happiness = detections[0].expressions.happy;
+            progressBar.style.width = `${Math.min(happiness * 100, 100)}%`;
+            if (happiness > 0.4) {
+              statusEl.textContent = 'Улыбка распознана! Оплата...';
+              statusEl.style.color = '#21A038'; progressBar.style.background = '#21A038';
+              stopCamera(); beep(1046, .1); vibe(40);
+              checkFraudAndProcess('Оплата улыбкой');
+            } else {
+              statusEl.textContent = `Улыбнитесь шире... (${Math.round(happiness * 100)}%)`;
+              statusEl.style.color = '#94a3b8';
+            }
+          } else {
+            statusEl.textContent = 'Лицо не найдено. Посмотрите в камеру.';
+            progressBar.style.width = '0%';
+          }
+        }, 300);
+      } catch (err) {
+        statusEl.textContent = 'Ошибка загрузки нейросети. Проверьте интернет.';
+      }
+    };
+  } catch (err) {
+    statusEl.textContent = 'Ошибка доступа к камере. Разрешите доступ.';
+    statusEl.style.color = '#ef4444';
+    setTimeout(() => { if (state === 'smile') { statusEl.textContent = 'Камера недоступна. Тестовый режим...'; checkFraudAndProcess('Оплата улыбкой'); } }, 5000);
+  }
+}
+
+function renderQR() {
+  state = 'qr';
+  sendStatus('Ожидание сканирования QR-кода');
+  beep(880, .1); vibe(30);
+  const payUrl = `http://${serverInfo.ip}:${serverInfo.port}/pay?qr=${currentPay.qrId}`;
+  screenEl.innerHTML = `
+    <div class="qr-screen">
+      <div class="qr-title">Отсканируйте QR-код</div>
+      <div class="qr-sub">Откройте СберБанк Онлайн или любой банк с СБП</div>
+      <div class="qr-amount">${money(currentPay.baseAmount)}</div>
+      <div class="qr-container" id="qrcode"></div>
+      <div class="qr-hint">Наведите камеру телефона на код</div>
+      <div class="qr-loader"><div>Ожидание оплаты...</div></div>
+    </div>`;
+  setTimeout(() => {
+    const qrContainer = $('qrcode');
+    if (qrContainer) {
+      qrContainer.innerHTML = '';
+      qrCodeInstance = new QRCode(qrContainer, { text: payUrl, width: 200, height: 200, colorDark: "#000000", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
+    }
+  }, 100);
+}
+
+function renderProcessing() {
+  state = 'processing';
+  stopCamera();
+  sendStatus('Обработка платежа банком');
+  screenEl.innerHTML = `<div class="processing-screen"><div class="spinner"></div><div class="proc-title">Обработка платежа</div><div class="proc-sub">Связь с банком...</div></div>`;
+}
+
+function renderSuccess(method) {
+  state = 'success';
+  stopCamera();
+  beep(1046, .1); setTimeout(() => beep(1318, .1), 120); setTimeout(() => beep(1568, .25), 240);
+  vibe([40, 60, 40]);
+  screenEl.innerHTML = `<div class="result-screen"><div class="result-icon result-ok">✓</div><div class="result-title">Оплата прошла</div><div class="result-sub">${method}</div><div class="result-amount">${money(currentPay.finalAmount)}</div></div>`;
+  resetTimer = setTimeout(resetIdle, 3000);
+}
+
+function renderFailed(title, sub) {
+  state = 'failed';
+  stopCamera();
+  beep(200, .3, 0.15, 'sawtooth'); vibe([60, 80, 60]);
+  screenEl.innerHTML = `<div class="result-screen"><div class="result-icon result-err">✕</div><div class="result-title">${title}</div><div class="result-sub">${sub}</div></div>`;
+  resetTimer = setTimeout(resetIdle, 4000);
+}
+
+/* ================= ЭКРАНЫ ВОЗВРАТА НА КАРТУ ================= */
+function renderRefundCard() {
+  refundState = 'card';
+  sendStatus('Ожидание прикладывания карты (возврат)');
+  beep(880, .12); vibe(50);
+  screenEl.innerHTML = `
+    <div class="pay-screen">
+      <div class="top-bar"><button class="close-btn" onclick="cancelRefund()">✕</button></div>
+      <div class="amount-section">
+        <div class="amount-label">возврат на карту</div>
+        <div class="amount-value">${money(refundAmount)}</div>
+      </div>
+      <div class="card-pay-area">
+        <div class="card-pay-title">Приложите карту для возврата</div>
+        <div class="bank-card" onclick="tapRefundCard()">
+          <div class="card-top"><div class="card-chip"></div><div class="card-nfc-icon"></div></div>
+          <div class="card-middle"><div class="card-number">•••• 4417</div></div>
+          <div class="card-bottom"><div class="card-holder">COFFEE POS</div><div class="card-brand">СБЕР</div></div>
+        </div>
+      </div>
+      <button class="btn-main" onclick="tapRefundCard()">Приложить карту</button>
+      <button class="btn-ghost" onclick="cancelRefund()">Отмена</button>
+    </div>`;
+}
+
+function tapRefundCard() {
+  if (refundState !== 'card') return;
+  refundState = 'processing';
+  sendStatus('Обработка возврата');
+  beep(880, .1); vibe(30);
+  screenEl.innerHTML = `<div class="processing-screen"><div class="spinner"></div><div class="proc-title">Обработка возврата...</div><div class="proc-sub">Связь с банком</div></div>`;
+  setTimeout(() => {
+    if (refundState !== 'processing') return;
+    refundState = 'success';
+    beep(1046, .1); setTimeout(() => beep(1318, .1), 120); setTimeout(() => beep(1568, .25), 240);
+    vibe([40, 60, 40]);
+    screenEl.innerHTML = `<div class="result-screen"><div class="result-icon result-ok">✓</div><div class="result-title">Возврат выполнен</div><div class="result-sub">Деньги вернутся на карту</div><div class="result-amount">${money(refundAmount)}</div></div>`;
+    socket.emit('terminal-refund-event', { status: 'approved', card: '•••• 4417' });
+    resetTimer = setTimeout(resetIdle, 3000);
+  }, 1800);
+}
+
+function cancelRefund() {
+  if (refundState === 'idle' || refundState === 'success' || refundState === 'failed') return;
+  refundState = 'failed';
+  socket.emit('terminal-refund-event', { status: 'cancelled' });
+  beep(200, .3, 0.15, 'sawtooth'); vibe([60, 80, 60]);
+  screenEl.innerHTML = `<div class="result-screen"><div class="result-icon result-err">✕</div><div class="result-title">Возврат отменён</div><div class="result-sub">Операция прервана</div></div>`;
+  resetTimer = setTimeout(resetIdle, 2000);
+}
+
+function renderRefundFailed(text) {
+  refundState = 'failed';
+  beep(200, .3, 0.15, 'sawtooth'); vibe([60, 80, 60]);
+  screenEl.innerHTML = `<div class="result-screen"><div class="result-icon result-err">✕</div><div class="result-title">Возврат не выполнен</div><div class="result-sub">${text || 'Ошибка'}</div></div>`;
+  resetTimer = setTimeout(resetIdle, 3000);
+}
+
+/* ================= ЛОГИКА ОПЛАТЫ ================= */
+function startCard() { if (state === 'methods') renderCardTap(); }
+function startSmile() { if (state === 'methods') renderSmileScan(); }
+function startQR() { if (state === 'methods') renderQR(); }
+
+function pressKey(k) {
+  if (state !== 'pin') return;
+  if (k === 'del') { pin = pin.slice(0, -1); beep(600, .04); }
+  else { if (pin.length >= 4) return; pin += k; beep(1200, .04); vibe(10); }
+  const dots = document.querySelectorAll('.pin-dot');
+  dots.forEach((d, i) => d.classList.toggle('filled', i < pin.length));
+  if (pin.length === 4) setTimeout(() => { if (state === 'pin' && pin.length === 4) checkFraudAndProcess('Оплата картой'); }, 300);
+}
+
+function checkFraudAndProcess(method) {
+  const finalAmount = currentPay.finalAmount || currentPay.baseAmount;
+  if (finalAmount > 25000 && Math.random() < 0.6) {
+    renderFailed('Операция отклонена', 'Банк заподозрил мошенничество.');
+    socket.emit('terminal-event', { status: 'declined' });
+    return;
+  }
+  processPayment(method);
+}
+
+function processPayment(method) {
+  renderProcessing();
+  setTimeout(() => {
+    socket.emit('terminal-event', {
+      status: 'approved',
+      amount: currentPay.finalAmount || currentPay.baseAmount,
+      tip: currentPay.tipAmount || 0,
+      card: method === 'Оплата улыбкой' ? 'СберPay (Улыбка)' : method === 'Оплата по QR' ? 'СБП QR' : '•••• 4417',
+      rrn: String(Math.floor(100000 + Math.random() * 900000))
+    });
+    renderSuccess(method);
+  }, 2000);
+}
+
+function cancelPayment() {
+  if (state === 'idle' || state === 'success' || state === 'failed') return;
+  socket.emit('terminal-event', { status: 'cancelled' });
+  renderFailed('Отменено', 'Операция прервана');
+}
+
+function resetIdle() {
+  clearTimeout(resetTimer);
+  currentPay = null; pin = '';
+  if (qrCodeInstance) { qrCodeInstance.clear(); qrCodeInstance = null; }
+  refundState = 'idle'; refundOrderId = null; refundAmount = 0;
+  renderIdle();
+}
+
+/* ================= SOCKET ================= */
+const socket = io();
+socket.on('connect', () => {
+  socket.emit('role', 'terminal');
+  $('conn').classList.add('online');
+  $('connText').textContent = 'Онлайн';
+  fetch('/api/settings').then(r => r.json()).then(data => settings = data);
+});
+socket.on('disconnect', () => {
+  $('conn').classList.remove('online');
+  $('connText').textContent = 'Офлайн';
+});
+
+socket.on('pay-request', (data) => {
+  if (refundState !== 'idle') {
+    socket.emit('terminal-event', { status: 'declined' });
+    return;
+  }
+  clearTimeout(resetTimer);
+  currentPay = {
+    id: data.id, baseAmount: data.amount, finalAmount: data.amount, tipAmount: 0, tipSelected: false,
+    qrId: data.qrId, baristaName: data.baristaName || 'Бариста'
+  };
+  renderPayMethods();
+  beep(880, .12); vibe(50);
+});
+
+socket.on('pay-cancel', (data) => {
+  if (state === 'idle' || state === 'success' || state === 'failed') return;
+  clearTimeout(resetTimer);
+  renderFailed('Оплата отменена', data?.reason === 'cancelled' ? 'Платёж отменён кассой' : 'Время ожидания истекло');
+});
+
+socket.on('pay-result', (data) => {
+  if (!data.approved) return;
+  if (state === 'success' || state === 'failed') return;
+  if (!currentPay) currentPay = { baseAmount: data.amount || 0, finalAmount: data.amount || 0 };
+  else currentPay.finalAmount = data.amount || currentPay.finalAmount || currentPay.baseAmount;
+  renderSuccess(data.card === 'СберPay (NFC)' ? 'Оплата СберPay' : 'Оплата прошла');
+});
+
+/* ===== ВОЗВРАТ НА КАРТУ ===== */
+socket.on('refund-card-request', (data) => {
+  if (state !== 'idle') {
+    socket.emit('terminal-refund-event', { status: 'declined', reason: 'busy' });
+    return;
+  }
+  refundOrderId = data.orderId;
+  refundAmount = data.amount;
+  renderRefundCard();
+});
+
+socket.on('refund-card-cancel', (data) => {
+  if (refundState === 'idle' || refundState === 'success' || refundState === 'failed') return;
+  clearTimeout(resetTimer);
+  renderRefundFailed(data && data.reason === 'timeout' ? 'Время ожидания истекло' : 'Отменено');
+});
+
+socket.on('refund-card-result', (data) => {
+  // подтверждение от сервера — можно игнорировать, терминал уже показал результат
+});
+
+renderIdle();
+</script>
+</body>
+</html>

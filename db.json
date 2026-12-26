@@ -1,0 +1,1162 @@
+{
+  "users": [
+    {
+      "id": "1",
+      "username": "admin",
+      "password": "admin",
+      "name": "Администратор",
+      "role": "admin"
+    }
+  ],
+  "products": [
+    {
+      "id": 1,
+      "cat": "coffee",
+      "name": "Эспрессо",
+      "price": 150,
+      "icon": "☕",
+      "modifiers": []
+    },
+    {
+      "id": 2,
+      "cat": "coffee",
+      "name": "Американо",
+      "price": 170,
+      "icon": "☕",
+      "modifiers": []
+    },
+    {
+      "id": 3,
+      "cat": "coffee",
+      "name": "Капучино",
+      "price": 220,
+      "icon": "☕",
+      "modifiers": []
+    },
+    {
+      "id": 4,
+      "cat": "coffee",
+      "name": "Латте",
+      "price": 240,
+      "icon": "🥛",
+      "modifiers": []
+    },
+    {
+      "id": 9,
+      "cat": "drinks",
+      "name": "Чай",
+      "price": 150,
+      "icon": "🍵",
+      "modifiers": []
+    },
+    {
+      "id": 14,
+      "cat": "bakery",
+      "name": "Круассан",
+      "price": 150,
+      "icon": "🥐",
+      "modifiers": []
+    },
+    {
+      "id": 18,
+      "cat": "dessert",
+      "name": "Чизкейк",
+      "price": 290,
+      "icon": "🍰",
+      "modifiers": []
+    }
+  ],
+  "shifts": [
+    {
+      "id": "1797691834462",
+      "baristaId": "1",
+      "baristaName": "Администратор",
+      "cashStart": 2600,
+      "startTime": 1797691834462,
+      "status": "closed",
+      "endTime": 1798126526824
+    },
+    {
+      "id": "1798126541455",
+      "baristaId": "1",
+      "baristaName": "Администратор",
+      "cashStart": 500000,
+      "startTime": 1798126541455,
+      "status": "closed",
+      "endTime": 1798211664416
+    },
+    {
+      "id": "1798211677599",
+      "baristaId": "1",
+      "baristaName": "Администратор",
+      "cashStart": 50000,
+      "startTime": 1798211677599,
+      "status": "open"
+    }
+  ],
+  "orders": [
+    {
+      "id": "1",
+      "customerName": "Кирилл Шапель",
+      "items": [
+        {
+          "name": "Латте",
+          "qty": 2,
+          "price": 240,
+          "modifiers": []
+        }
+      ],
+      "total": 480,
+      "payment": {
+        "method": "Картой"
+      },
+      "status": "done",
+      "time": "18:52",
+      "tip": 0,
+      "cancelReason": null,
+      "cancelledAt": null,
+      "refund": null,
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "2",
+      "customerName": "Кирилл Шапель",
+      "items": [
+        {
+          "name": "Латте",
+          "qty": 29,
+          "price": 240,
+          "modifiers": []
+        }
+      ],
+      "total": 9744,
+      "payment": {
+        "method": "Картой"
+      },
+      "status": "done",
+      "time": "18:58",
+      "tip": 2784,
+      "cancelReason": null,
+      "cancelledAt": null,
+      "refund": null,
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "3",
+      "customerName": "Кирилл Шапель",
+      "items": [
+        {
+          "name": "Латте",
+          "qty": 4,
+          "price": 240,
+          "modifiers": []
+        }
+      ],
+      "total": 1344,
+      "payment": {
+        "method": "Картой"
+      },
+      "status": "done",
+      "time": "15:13",
+      "tip": 384,
+      "cancelReason": null,
+      "cancelledAt": null,
+      "refund": null,
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "4",
+      "customerName": "Кирилл Шапель",
+      "items": [
+        {
+          "name": "Латте",
+          "qty": 21,
+          "price": 240,
+          "modifiers": []
+        }
+      ],
+      "total": 5040,
+      "payment": {
+        "method": "Картой"
+      },
+      "status": "done",
+      "time": "15:15",
+      "tip": 0,
+      "cancelReason": null,
+      "cancelledAt": null,
+      "refund": null,
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "7",
+      "customerName": "Кирилл Шапель",
+      "items": [
+        {
+          "name": "Эспрессо",
+          "qty": 2,
+          "price": 150,
+          "modifiers": []
+        }
+      ],
+      "total": 300,
+      "payment": {
+        "method": "Картой"
+      },
+      "status": "done",
+      "time": "15:48",
+      "loyaltyId": "cust_1797770485611",
+      "tip": 0,
+      "cancelReason": null,
+      "cancelledAt": null,
+      "refund": null,
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "8",
+      "customerName": "Гость",
+      "items": [
+        {
+          "name": "Латте",
+          "qty": 3,
+          "price": 240,
+          "modifiers": []
+        }
+      ],
+      "total": 936,
+      "payment": {
+        "method": "Картой"
+      },
+      "status": "done",
+      "time": "15:48",
+      "loyaltyId": null,
+      "tip": 216,
+      "cancelReason": null,
+      "cancelledAt": null,
+      "refund": null,
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "9",
+      "customerName": "Кирилл Шапель",
+      "items": [
+        {
+          "name": "Латте",
+          "qty": 4,
+          "price": 240,
+          "modifiers": []
+        }
+      ],
+      "total": 1344,
+      "payment": {
+        "method": "Картой"
+      },
+      "status": "done",
+      "time": "15:49",
+      "loyaltyId": "cust_1797770485611",
+      "tip": 384,
+      "cancelReason": null,
+      "cancelledAt": null,
+      "refund": null,
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "10",
+      "customerName": "Кирилл Шапель",
+      "items": [
+        {
+          "name": "Латте",
+          "qty": 1,
+          "price": 240,
+          "modifiers": []
+        }
+      ],
+      "total": 240,
+      "payment": {
+        "method": "Картой"
+      },
+      "status": "done",
+      "time": "15:50",
+      "loyaltyId": "cust_1797770485611",
+      "tip": 0,
+      "cancelReason": null,
+      "cancelledAt": null,
+      "refund": null,
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "11",
+      "customerName": "Кирилл Шапель",
+      "items": [
+        {
+          "name": "Американо",
+          "qty": 2,
+          "price": 170,
+          "modifiers": []
+        }
+      ],
+      "total": 340,
+      "payment": {
+        "method": "Картой"
+      },
+      "status": "done",
+      "time": "15:50",
+      "loyaltyId": "cust_1797770485611",
+      "tip": 0,
+      "cancelReason": null,
+      "cancelledAt": null,
+      "refund": null,
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "12",
+      "customerName": "Гость",
+      "items": [
+        {
+          "name": "Латте",
+          "qty": 2,
+          "price": 240,
+          "modifiers": []
+        }
+      ],
+      "total": 480,
+      "payment": {
+        "method": "Картой"
+      },
+      "status": "done",
+      "time": "15:57",
+      "loyaltyId": null,
+      "tip": 0,
+      "cancelReason": null,
+      "cancelledAt": null,
+      "refund": null,
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "13",
+      "customerName": "Кирилл",
+      "items": [
+        {
+          "name": "Капучино",
+          "qty": 3,
+          "price": 220,
+          "modifiers": []
+        }
+      ],
+      "total": 660,
+      "payment": {
+        "method": "Наличные"
+      },
+      "tip": 0,
+      "status": "done",
+      "time": "16:00",
+      "loyaltyId": null,
+      "cancelReason": null,
+      "cancelledAt": null,
+      "refund": null,
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "14",
+      "customerName": "Кирилл Шапель",
+      "items": [
+        {
+          "name": "Латте",
+          "qty": 1,
+          "price": 240,
+          "modifiers": []
+        }
+      ],
+      "total": 240,
+      "payment": {
+        "method": "Картой"
+      },
+      "status": "done",
+      "time": "16:12",
+      "loyaltyId": "cust_1797770485611",
+      "tip": 0,
+      "cancelReason": null,
+      "cancelledAt": null,
+      "refund": null,
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "15",
+      "customerName": "Кирилл Шапель",
+      "items": [
+        {
+          "name": "Капучино",
+          "qty": 1,
+          "price": 220,
+          "modifiers": []
+        }
+      ],
+      "total": 220,
+      "payment": {
+        "method": "Наличные"
+      },
+      "tip": 0,
+      "status": "done",
+      "time": "16:13",
+      "loyaltyId": "cust_1797770485611",
+      "cancelReason": null,
+      "cancelledAt": null,
+      "refund": null,
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "17",
+      "customerName": "Гость",
+      "items": [
+        {
+          "productId": 4,
+          "name": "Латте",
+          "price": 240,
+          "cat": "coffee",
+          "icon": "🥛",
+          "qty": 1,
+          "modifiers": []
+        }
+      ],
+      "total": 0,
+      "payment": {
+        "method": "Картой"
+      },
+      "status": "done",
+      "time": "18:32",
+      "loyaltyId": "cust_1797770485611",
+      "freeCoffeeUsed": true,
+      "tip": 0,
+      "cancelReason": null,
+      "cancelledAt": null,
+      "refund": null,
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "20",
+      "customerName": "Гость",
+      "items": [
+        {
+          "productId": 4,
+          "name": "Латте",
+          "price": 240,
+          "cat": "coffee",
+          "icon": "🥛",
+          "qty": 1,
+          "modifiers": []
+        }
+      ],
+      "total": 0,
+      "payment": {
+        "method": "Картой"
+      },
+      "status": "done",
+      "time": "18:38",
+      "loyaltyId": "cust_1797770485611",
+      "freeCoffeeUsed": true,
+      "tip": 0,
+      "cancelReason": null,
+      "cancelledAt": null,
+      "refund": null,
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "23",
+      "customerName": "Гость",
+      "items": [
+        {
+          "productId": 4,
+          "name": "Латте",
+          "price": 240,
+          "cat": "coffee",
+          "icon": "🥛",
+          "qty": 2,
+          "modifiers": []
+        },
+        {
+          "productId": 3,
+          "name": "Капучино",
+          "price": 220,
+          "cat": "coffee",
+          "icon": "☕",
+          "qty": 1,
+          "modifiers": []
+        }
+      ],
+      "total": 931,
+      "payment": {
+        "method": "Картой"
+      },
+      "status": "done",
+      "time": "19:02",
+      "loyaltyId": "cust_1797770485611",
+      "freeCoffeeUsed": false,
+      "tip": 266,
+      "cancelReason": null,
+      "cancelledAt": null,
+      "refund": null,
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "27",
+      "customerName": "Гость",
+      "items": [
+        {
+          "productId": 4,
+          "name": "Латте",
+          "price": 240,
+          "cat": "coffee",
+          "icon": "🥛",
+          "qty": 1,
+          "modifiers": []
+        }
+      ],
+      "total": 0,
+      "payment": {
+        "method": "Картой"
+      },
+      "status": "done",
+      "time": "19:06",
+      "loyaltyId": "cust_1797770485611",
+      "freeCoffeeUsed": true,
+      "tip": 0,
+      "cancelReason": null,
+      "cancelledAt": null,
+      "refund": null,
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "28",
+      "customerName": "Гость",
+      "items": [
+        {
+          "productId": 4,
+          "name": "Латте",
+          "price": 240,
+          "cat": "coffee",
+          "icon": "🥛",
+          "qty": 17,
+          "modifiers": []
+        }
+      ],
+      "total": 4080,
+      "payment": {
+        "method": "Картой"
+      },
+      "status": "done",
+      "time": "19:23",
+      "loyaltyId": null,
+      "freeCoffeeUsed": false,
+      "tip": 0,
+      "cancelReason": null,
+      "cancelledAt": null,
+      "refund": null,
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "30",
+      "customerName": "Гость",
+      "items": [
+        {
+          "productId": 4,
+          "name": "Латте",
+          "price": 240,
+          "cat": "coffee",
+          "icon": "🥛",
+          "qty": 2,
+          "modifiers": []
+        }
+      ],
+      "total": 217,
+      "payment": {
+        "method": "Картой",
+        "card": "•••• 4417",
+        "rrn": "110964"
+      },
+      "tip": 0,
+      "status": "done",
+      "time": "19:30",
+      "createdAt": 1798129848967,
+      "loyaltyId": "cust_1797770485611",
+      "freeCoffeeUsed": false,
+      "cancelReason": null,
+      "cancelledAt": null,
+      "refund": null,
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "31",
+      "customerName": "Гость",
+      "items": [
+        {
+          "productId": 4,
+          "name": "Латте",
+          "price": 240,
+          "cat": "coffee",
+          "icon": "🥛",
+          "qty": 2,
+          "modifiers": []
+        }
+      ],
+      "total": 456,
+      "payment": {
+        "method": "Картой",
+        "card": "•••• 4417",
+        "rrn": "843248"
+      },
+      "tip": 0,
+      "status": "cancelled",
+      "time": "19:31",
+      "createdAt": 1798129915441,
+      "loyaltyId": "cust_1797770485611",
+      "freeCoffeeUsed": false,
+      "cancelReason": "barista",
+      "cancelledAt": 1798129934681,
+      "refund": {
+        "method": "bonus",
+        "amount": 228,
+        "description": "Возврат бонусами: 228 ₽ (50%)",
+        "date": "2026-12-24T16:32:25.443Z",
+        "by": "Администратор"
+      },
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "32",
+      "customerName": "Гость",
+      "items": [
+        {
+          "productId": 4,
+          "name": "Латте",
+          "price": 240,
+          "cat": "coffee",
+          "icon": "🥛",
+          "qty": 4,
+          "modifiers": []
+        }
+      ],
+      "total": 1344,
+      "payment": {
+        "method": "Картой",
+        "card": "•••• 4417",
+        "rrn": "307232"
+      },
+      "tip": 384,
+      "status": "cancelled",
+      "time": "19:54",
+      "createdAt": 1798131265892,
+      "loyaltyId": null,
+      "freeCoffeeUsed": false,
+      "cancelReason": "barista",
+      "cancelledAt": 1798131283479,
+      "refund": {
+        "method": "card",
+        "amount": 1344,
+        "description": "Возврат на карту: 1344 ₽",
+        "date": "2026-12-24T16:54:52.025Z",
+        "by": "Администратор"
+      },
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "33",
+      "customerName": "Гость",
+      "items": [
+        {
+          "productId": 4,
+          "name": "Латте",
+          "price": 240,
+          "cat": "coffee",
+          "icon": "🥛",
+          "qty": 24,
+          "modifiers": []
+        }
+      ],
+      "total": 5500,
+      "payment": {
+        "method": "Картой",
+        "card": "•••• 4417",
+        "rrn": "426205"
+      },
+      "tip": 0,
+      "status": "cancelled",
+      "time": "20:05",
+      "createdAt": 1798131942603,
+      "loyaltyId": "cust_1797770485611",
+      "freeCoffeeUsed": false,
+      "cancelReason": "barista",
+      "cancelledAt": 1798132016901,
+      "refund": {
+        "method": "card",
+        "amount": 5500,
+        "description": "Возврат на карту: 5500 ₽",
+        "date": "2026-12-24T17:07:36.126Z",
+        "by": "Терминал"
+      },
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "34",
+      "customerName": "Гость",
+      "items": [
+        {
+          "productId": 4,
+          "name": "Латте",
+          "price": 240,
+          "cat": "coffee",
+          "icon": "🥛",
+          "qty": 1,
+          "modifiers": []
+        }
+      ],
+      "total": 0,
+      "payment": {
+        "method": "Картой"
+      },
+      "tip": 0,
+      "status": "cancelled",
+      "time": "20:08",
+      "createdAt": 1798132090765,
+      "loyaltyId": "cust_1797770485611",
+      "freeCoffeeUsed": true,
+      "cancelReason": "terminal-disconnected",
+      "cancelledAt": 1798132094992,
+      "refund": {
+        "method": "cash",
+        "amount": 0,
+        "description": "Возврат наличными: 0 ₽",
+        "date": "2026-12-25T15:04:09.889Z",
+        "by": "Администратор"
+      },
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "35",
+      "customerName": "Гость",
+      "items": [
+        {
+          "productId": 4,
+          "name": "Латте",
+          "price": 240,
+          "cat": "coffee",
+          "icon": "🥛",
+          "qty": 13,
+          "modifiers": []
+        }
+      ],
+      "total": 3120,
+      "payment": {
+        "method": "Картой"
+      },
+      "tip": 0,
+      "status": "cancelled",
+      "time": "18:04",
+      "createdAt": 1798211060691,
+      "loyaltyId": null,
+      "freeCoffeeUsed": false,
+      "cancelReason": "pos-cancel",
+      "cancelledAt": 1798211065841,
+      "refund": {
+        "method": "cash",
+        "amount": 3120,
+        "description": "Возврат наличными: 3120 ₽",
+        "date": "2026-12-25T15:05:15.354Z",
+        "by": "Администратор"
+      },
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "36",
+      "customerName": "Гость",
+      "items": [
+        {
+          "productId": 4,
+          "name": "Латте",
+          "price": 240,
+          "cat": "coffee",
+          "icon": "🥛",
+          "qty": 13,
+          "modifiers": []
+        }
+      ],
+      "total": 3120,
+      "payment": {
+        "method": "Картой",
+        "card": "•••• 4417",
+        "rrn": "701138"
+      },
+      "tip": 0,
+      "status": "cancelled",
+      "time": "18:04",
+      "createdAt": 1798211070017,
+      "loyaltyId": null,
+      "freeCoffeeUsed": false,
+      "cancelReason": "barista",
+      "cancelledAt": 1798211106440,
+      "refund": {
+        "method": "card",
+        "amount": 3120,
+        "description": "Возврат на карту: 3120 ₽",
+        "date": "2026-12-25T15:05:24.216Z",
+        "by": "Терминал"
+      },
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "37",
+      "customerName": "Гость",
+      "items": [
+        {
+          "productId": 3,
+          "name": "Капучино",
+          "price": 220,
+          "cat": "coffee",
+          "icon": "☕",
+          "qty": 1,
+          "modifiers": []
+        },
+        {
+          "productId": 18,
+          "name": "Чизкейк",
+          "price": 290,
+          "cat": "dessert",
+          "icon": "🍰",
+          "qty": 1,
+          "modifiers": []
+        }
+      ],
+      "total": 275.5,
+      "payment": {
+        "method": "Картой"
+      },
+      "tip": 0,
+      "status": "cancelled",
+      "time": "18:06",
+      "createdAt": 1798211194697,
+      "loyaltyId": "cust_1797770485611",
+      "freeCoffeeUsed": true,
+      "cancelReason": "pos-cancel",
+      "cancelledAt": 1798211199968,
+      "refund": {
+        "method": "cash",
+        "amount": 275.5,
+        "description": "Возврат наличными: 275.5 ₽",
+        "date": "2026-12-25T15:08:51.072Z",
+        "by": "Администратор"
+      },
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "38",
+      "customerName": "Гость",
+      "items": [
+        {
+          "productId": 3,
+          "name": "Капучино",
+          "price": 220,
+          "cat": "coffee",
+          "icon": "☕",
+          "qty": 1,
+          "modifiers": []
+        },
+        {
+          "productId": 18,
+          "name": "Чизкейк",
+          "price": 290,
+          "cat": "dessert",
+          "icon": "🍰",
+          "qty": 1,
+          "modifiers": []
+        }
+      ],
+      "total": 275.5,
+      "payment": {
+        "method": "СБП QR"
+      },
+      "tip": 0,
+      "status": "cancelled",
+      "time": "18:06",
+      "createdAt": 1798211205416,
+      "loyaltyId": "cust_1797770485611",
+      "freeCoffeeUsed": true,
+      "cancelReason": "barista",
+      "cancelledAt": 1798211315128,
+      "refund": {
+        "method": "bonus",
+        "amount": 137,
+        "description": "Возврат бонусами: 137 ₽ (50%)",
+        "date": "2026-12-25T15:08:45.441Z",
+        "by": "Администратор"
+      },
+      "paymentStatus": "paid"
+    },
+    {
+      "id": "39",
+      "customerName": "Гость",
+      "items": [
+        {
+          "productId": 18,
+          "name": "Чизкейк",
+          "price": 290,
+          "cat": "dessert",
+          "icon": "🍰",
+          "qty": 5,
+          "modifiers": []
+        }
+      ],
+      "total": 1232,
+      "payment": {
+        "method": "Картой",
+        "card": "•••• 4417",
+        "rrn": "795261"
+      },
+      "tip": 352,
+      "status": "done",
+      "time": "18:09",
+      "createdAt": 1798211365744,
+      "loyaltyId": "cust_1797770485611",
+      "freeCoffeeUsed": false,
+      "cancelReason": null,
+      "cancelledAt": null,
+      "refund": null,
+      "paymentStatus": "paid"
+    }
+  ],
+  "customers": [
+    {
+      "id": "cust_1797770485611",
+      "phone": "+7 968 655 93 47",
+      "email": "sapelkiril@gmail.com",
+      "firstName": "Кирилл",
+      "lastName": "Шапель",
+      "name": "Кирилл Шапель",
+      "os": "ios",
+      "loyaltyCode": "LOY-466115",
+      "loyaltyPin": "4038",
+      "activationAt": 1797770545611,
+      "emailSent": true,
+      "bonus": 61,
+      "coffeeCount": 0,
+      "freeCoffeeAvailable": false,
+      "devices": [
+        {
+          "token": "dev_mxvu8v7z_wffbiryybu",
+          "createdAt": 1797770680847,
+          "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 27_3_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/159.0.8154.57 Mobile/15E148 Safari/604.1"
+        },
+        {
+          "token": "dev_my35gs7s_hp2p6q27p2",
+          "createdAt": 1798212789208,
+          "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.3 Mobile/15E148 Safari/604.1"
+        }
+      ],
+      "createdAt": "2026-12-20T12:41:25.611Z",
+      "history": [
+        {
+          "orderId": "7",
+          "total": 300,
+          "earned": 15,
+          "coffeeQty": 2,
+          "date": "2026-12-20T12:48:27.428Z"
+        },
+        {
+          "orderId": "9",
+          "total": 1344,
+          "earned": 67,
+          "coffeeQty": 4,
+          "date": "2026-12-20T12:49:46.168Z"
+        },
+        {
+          "orderId": "10",
+          "total": 240,
+          "earned": 12,
+          "coffeeQty": 1,
+          "date": "2026-12-20T12:50:06.231Z"
+        },
+        {
+          "orderId": "11",
+          "total": 340,
+          "earned": 17,
+          "coffeeQty": 2,
+          "date": "2026-12-20T12:50:29.700Z"
+        },
+        {
+          "orderId": "14",
+          "total": 240,
+          "earned": 12,
+          "coffeeQty": 1,
+          "date": "2026-12-20T13:12:26.667Z"
+        },
+        {
+          "orderId": "15",
+          "total": 220,
+          "earned": 11,
+          "coffeeQty": 1,
+          "date": "2026-12-20T13:13:27.182Z"
+        },
+        {
+          "orderId": "16",
+          "total": 480,
+          "earned": 24,
+          "coffeeQty": 2,
+          "date": "2026-12-20T13:23:27.277Z"
+        },
+        {
+          "orderId": "17",
+          "total": 0,
+          "earned": 0,
+          "freeCoffeeUsed": true,
+          "date": "2026-12-24T15:33:14.517Z"
+        },
+        {
+          "orderId": "19",
+          "total": 228,
+          "earned": 11,
+          "freeCoffeeUsed": false,
+          "date": "2026-12-24T15:37:31.639Z"
+        },
+        {
+          "orderId": "20",
+          "total": 0,
+          "earned": 0,
+          "freeCoffeeUsed": true,
+          "date": "2026-12-24T15:38:27.161Z"
+        },
+        {
+          "orderId": "21",
+          "total": 228,
+          "earned": 11,
+          "freeCoffeeUsed": false,
+          "date": "2026-12-24T15:42:02.048Z"
+        },
+        {
+          "orderId": "23",
+          "total": 931,
+          "earned": 46,
+          "freeCoffeeUsed": false,
+          "date": "2026-12-24T16:02:20.044Z"
+        },
+        {
+          "orderId": "24",
+          "total": 752,
+          "earned": 37,
+          "freeCoffeeUsed": false,
+          "date": "2026-12-24T16:04:20.935Z"
+        },
+        {
+          "orderId": "27",
+          "total": 0,
+          "earned": 0,
+          "freeCoffeeUsed": true,
+          "date": "2026-12-24T16:06:21.313Z"
+        },
+        {
+          "orderId": "30",
+          "total": 217,
+          "earned": 10,
+          "freeCoffeeUsed": false,
+          "date": "2026-12-24T16:30:53.904Z"
+        },
+        {
+          "orderId": "31",
+          "total": 456,
+          "earned": 22,
+          "freeCoffeeUsed": false,
+          "date": "2026-12-24T16:32:01.870Z"
+        },
+        {
+          "orderId": "33",
+          "total": 5500,
+          "earned": 275,
+          "freeCoffeeUsed": false,
+          "date": "2026-12-24T17:05:56.231Z"
+        },
+        {
+          "orderId": "38",
+          "total": 275.5,
+          "earned": 13,
+          "freeCoffeeUsed": true,
+          "date": "2026-12-25T15:07:58.357Z"
+        },
+        {
+          "orderId": "39",
+          "total": 1232,
+          "earned": 61,
+          "freeCoffeeUsed": false,
+          "date": "2026-12-25T15:09:40.372Z"
+        }
+      ]
+    }
+  ],
+  "promos": [
+    {
+      "code": "SALE10",
+      "type": "percent",
+      "value": 10
+    },
+    {
+      "code": "SALE50",
+      "type": "percent",
+      "value": 50
+    }
+  ],
+  "settings": {
+    "smtp": {
+      "host": "smtp.yandex.com",
+      "port": 465,
+      "secure": false,
+      "user": "student098098@yandex.ru",
+      "pass": "prekhrnbefqsjutu",
+      "from": "student098098@yandex.ru"
+    },
+    "shopName": "Смарт КОФЕ",
+    "exitPin": "2026",
+    "aboutText": "",
+    "ads": [
+      {
+        "title": "По промокоду SALE10 скидка 10%",
+        "sub": "",
+        "image": "/uploads/up_1798211020951_xkgkil.png"
+      },
+      {
+        "title": "По промокоду SALE50 скидка 50%",
+        "sub": "",
+        "image": ""
+      },
+      {
+        "title": "7 кофе в подарок!",
+        "sub": "",
+        "image": ""
+      }
+    ],
+    "logoUrl": "/uploads/up_1798210949868_14nsj0.png",
+    "baristaPhoto": "/uploads/up_1798210972549_j0knii.gif",
+    "emailTemplates": {
+      "loyaltyActivation": {
+        "subject": "☕ {{shopName}} — ваша карта лояльности",
+        "html": "<h2 style=\"color:#21A038;\">☕ {{shopName}} — карта лояльности</h2>\n<p>Здравствуйте, <b>{{name}}</b>!</p>\n<p>Ваша карта лояльности активирована.</p>\n<p>Номер карты: <b style=\"color:#21A038;\">{{code}}</b></p>\n<div style=\"background:#f0f9f1;border:1px dashed #21A038;border-radius:12px;padding:16px;text-align:center;margin:16px 0;\">\n  <div style=\"font-size:12px;color:#666;font-weight:700;text-transform:uppercase;letter-spacing:1px;\">PIN-код для входа</div>\n  <div style=\"font-size:32px;font-weight:900;color:#21A038;letter-spacing:8px;margin-top:6px;\">{{pin}}</div>\n</div>\n<p>PIN вводится <b>один раз</b> — он привяжет карту к этому устройству.</p>\n<p><a href=\"{{walletUrl}}\" style=\"display:inline-block;background:#21A038;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold;\">Открыть карту</a></p>\n<p style=\"color:#888;font-size:12px;\">Или скопируйте адрес: {{walletUrl}}</p>\n<p>Спасибо, что выбираете нас!</p>"
+      },
+      "orderReceipt": {
+        "subject": "Чек №{{orderId}} — {{shopName}}",
+        "html": "<h2>Спасибо за покупку!</h2>\n<p>Заказ №{{orderId}} от {{date}}</p>\n{{items}}\n<p style=\"font-size:18px;font-weight:900;\">Итого: {{total}} ₽</p>\n<p style=\"color:#888;font-size:12px;\">{{shopName}}</p>"
+      }
+    },
+    "accessClosed": false,
+    "terminalMode": "separate"
+  },
+  "lastOrderId": 39,
+  "activeBreak": null,
+  "emails": [],
+  "broadcasts": [],
+  "devices": [
+    {
+      "id": "d_my4aqoxb_ne1wje",
+      "key": "127.0.0.1|Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+      "ip": "127.0.0.1",
+      "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+      "firstSeen": 1798282115759,
+      "lastSeen": 1798282115770,
+      "role": "pos",
+      "blocked": false
+    }
+  ]
+}

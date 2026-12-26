@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coffee POS — Касса</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+:root{--bg:#171311;--panel:#231e1b;--card:#2c2522;--card2:#38302b;--line:#423832;--text:#ece6e1;--muted:#9e8a80;--caramel:#c98a4b;--caramel-d:#1d1306;--green:#4caf50;--green-d:#1b5e20;--green-l:#66bb6a;--red:#e5484d;--blue:#42a5f5;}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:14px;overflow:hidden;}
+button,input,select{font-family:inherit;outline:none;}
+button{cursor:pointer;border:none;}
+#kioskTriggerArea{position:fixed;top:0;left:0;width:80px;height:80px;z-index:10000;display:none;cursor:default;}
+body.kiosk-mode #kioskTriggerArea{display:block;}
+body.kiosk-mode .btn-fullscreen{display:none!important;}
+body.kiosk-mode::after{content:'';position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 0 3px rgba(201,138,75,.4);z-index:9998;}
+#toastContainer{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:10px;}
+.toast{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:12px 24px;border-radius:12px;font-weight:700;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:toastIn .3s ease;}
+@keyframes toastIn{from{opacity:0;transform:translateY(-20px);}to{opacity:1;transform:none;}}
+.overlay{position:fixed;inset:0;background:rgba(16,12,10,.85);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:60;}
+.overlay.open{display:flex;}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:28px;width:min(520px,calc(100vw - 40px));max-height:92vh;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,.6);animation:modalIn .3s ease;}
+@keyframes modalIn{from{opacity:0;transform:translateY(20px) scale(.95);}to{opacity:1;transform:none;}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.modal-title{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--caramel);}
+.close-btn{width:36px;height:36px;border-radius:12px;background:var(--card);color:var(--text);font-size:18px;display:grid;place-items:center;border:1px solid var(--line);}
+.login-logo{text-align:center;font-size:48px;margin-bottom:15px;}
+.login-title{font-family:'Playfair Display',serif;font-size:32px;color:var(--caramel);text-align:center;margin-bottom:8px;}
+.login-sub{text-align:center;color:var(--muted);font-size:13px;margin-bottom:24px;}
+.login-err{color:var(--red);font-size:13px;text-align:center;margin-top:12px;min-height:18px;font-weight:700;}
+.field{margin-bottom:14px;}
+.field input,.field select{width:100%;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--text);font-size:15px;}
+.field input:focus{border-color:var(--caramel);}
+.field label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:800;margin-bottom:6px;}
+.big-btn{width:100%;height:60px;border-radius:16px;border:none;background:linear-gradient(135deg,var(--caramel),#a06a34);color:var(--caramel-d);font-size:16px;font-weight:900;cursor:pointer;margin-top:6px;}
+.big-btn:active{transform:scale(.98);}
+.big-btn:disabled{opacity:.4;cursor:not-allowed;}
+.app{height:100dvh;display:flex;flex-direction:column;}
+.topbar{height:70px;flex:0 0 70px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--line);background:var(--panel);}
+.brand{display:flex;align-items:center;gap:14px;}
+.logo-box{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:linear-gradient(135deg,var(--caramel),#8a5a2b);color:var(--caramel-d);}
+.brand-name{font-family:'Playfair Display',serif;font-size:17px;font-weight:700;color:var(--caramel);}
+.user-name{font-size:12px;color:var(--muted);font-weight:600;margin-top:2px;}
+.top-right{display:flex;align-items:center;gap:8px;}
+.term-chip{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:12.5px;font-weight:700;}
+.term-chip .dot{width:8px;height:8px;border-radius:50%;background:var(--red);}
+.term-chip.online{color:var(--green-l);border-color:rgba(76,175,80,.4);}
+.term-chip.online .dot{background:var(--green);}
+.btn-top{padding:9px 14px;border-radius:12px;background:var(--card);color:var(--text);font-size:12.5px;font-weight:700;border:1px solid var(--line);white-space:nowrap;}
+.btn-top:hover{background:var(--card2);}
+.btn-fullscreen{padding:9px 14px;border-radius:12px;background:var(--card);color:var(--text);font-size:16px;border:1px solid var(--line);}
+.break-timer-bar{background:rgba(229,72,77,.15);border-bottom:1px solid var(--line);padding:12px 24px;display:none;align-items:center;justify-content:space-between;font-weight:800;color:var(--red);}
+.break-timer-bar.active{display:flex;animation:pulseRed 2s infinite;}
+@keyframes pulseRed{0%,100%{opacity:.85;}50%{opacity:1;}}
+.layout{flex:1;display:flex;min-height:0;}
+.catalog{flex:1;display:flex;flex-direction:column;padding:16px 20px;min-width:0;}
+.cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:14px;scrollbar-width:none;}
+.cats::-webkit-scrollbar{display:none;}
+.cat{flex:0 0 auto;padding:10px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--muted);font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px;}
+.cat.active{background:var(--caramel);border-color:var(--caramel);color:var(--caramel-d);}
+.grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;align-content:start;}
+.prod{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;min-height:132px;color:var(--text);}
+.prod:hover{background:var(--card2);border-color:var(--caramel);}
+.p-emoji{font-size:32px;line-height:1;margin-bottom:4px;}
+.p-name{font-size:13.5px;font-weight:700;line-height:1.2;margin-top:auto;}
+.p-price{font-size:13px;font-weight:900;color:var(--caramel);}
+.qty-badge{position:absolute;top:10px;right:10px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--caramel);color:var(--caramel-d);font-size:12px;font-weight:900;display:grid;place-items:center;}
+.order-panel{width:420px;flex:0 0 420px;border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0;}
+.panel-head{padding:18px 20px;border-bottom:1px solid var(--line);font-family:'Playfair Display',serif;font-size:18px;font-weight:700;color:var(--caramel);}
+.panel-body{flex:1;overflow-y:auto;padding:12px 20px;min-height:0;}
+.empty{text-align:center;color:var(--muted);padding:40px 16px;font-size:13px;}
+.citem{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;}
+.ci-emoji{font-size:24px;flex:0 0 30px;}
+.ci-info{flex:1;min-width:0;}
+.ci-name{font-size:13.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ci-price{font-size:11.5px;color:var(--muted);margin-top:2px;}
+.stepper{display:flex;align-items:center;gap:6px;background:var(--bg);border-radius:10px;padding:3px 4px;border:1px solid var(--line);}
+.stepper button{width:26px;height:26px;border-radius:8px;background:var(--card2);color:var(--text);font-size:16px;font-weight:800;display:grid;place-items:center;}
+.stepper span{min-width:20px;text-align:center;font-size:13.5px;font-weight:800;}
+.ci-sum{font-size:13.5px;font-weight:900;color:var(--caramel);min-width:66px;text-align:right;}
+.panel-extra{padding:0 20px 14px;}
+.field-with-btn{display:flex;gap:8px;margin-bottom:8px;}
+.field-with-btn input{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--text);font-size:13px;}
+.field-with-btn button{padding:0 16px;border-radius:12px;background:var(--card2);color:var(--text);font-weight:800;font-size:12.5px;border:1px solid var(--line);}
+.chip-ok{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(76,175,80,.12);border:1px solid rgba(76,175,80,.35);border-radius:12px;padding:10px 14px;font-size:13px;font-weight:700;color:#9be6a2;margin-bottom:8px;}
+.chip-ok button{border:none;background:transparent;color:#9be6a2;font-size:18px;cursor:pointer;padding:0 4px;}
+.chip-err{color:#ff9a9d;font-size:12px;margin-top:6px;padding-left:4px;}
+.chip-info{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(201,138,75,.12);border:1px solid rgba(201,138,75,.35);border-radius:12px;padding:10px 14px;font-size:13px;font-weight:700;color:#f0c896;margin-bottom:8px;}
+.loyalty-btn{width:100%;padding:12px;border-radius:14px;background:linear-gradient(135deg,var(--caramel),#a06a34);color:var(--caramel-d);font-weight:900;font-size:13.5px;margin-bottom:8px;}
+.loyalty-toggle{display:flex;gap:8px;margin-bottom:8px;}
+.loyalty-toggle button{flex:1;padding:10px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--muted);font-weight:800;font-size:12px;}
+.loyalty-toggle button.active{background:rgba(76,175,80,.15);border-color:var(--green);color:#9be6a2;}
+.free-coffee-btn{width:100%;padding:12px;border-radius:14px;background:linear-gradient(135deg,var(--green),#2e7d32);color:#fff;font-weight:900;font-size:13.5px;margin-bottom:8px;}
+.free-coffee-btn.cancel{background:rgba(229,72,77,.15);color:#ff8a8d;border:1px solid rgba(229,72,77,.4);}
+.totals{border-top:1px dashed var(--line);padding-top:12px;margin-top:8px;}
+.t-row{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted);margin-bottom:8px;font-weight:600;}
+.t-row b{color:var(--text);font-weight:700;}
+.t-row.disc b{color:var(--caramel);}
+.t-row.grand{font-size:18px;color:var(--text);font-weight:900;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-family:'Playfair Display',serif;}
+.t-row.grand b{font-size:22px;color:var(--caramel);}
+.panel-foot{display:flex;gap:10px;padding:14px 20px 20px;border-top:1px solid var(--line);}
+.pay-btn{flex:1;height:64px;border-radius:16px;font-size:14px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;}
+.pay-btn small{font-size:10.5px;font-weight:700;opacity:.7;}
+.pay-btn.cash{background:linear-gradient(135deg,var(--caramel),#a06a34);color:var(--caramel-d);}
+.pay-btn.card{background:linear-gradient(135deg,var(--green),#2e7d32);color:#fff;}
+.pay-btn:disabled{opacity:.4;cursor:not-allowed;}
+.mod-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;}
+.mod-item{display:flex;align-items:center;gap:12px;background:var(--card);padding:12px 14px;border-radius:12px;border:1px solid var(--line);cursor:pointer;}
+.mod-item input[type="checkbox"]{width:20px;height:20px;accent-color:var(--caramel);}
+.mod-name{flex:1;font-size:14px;font-weight:700;}
+.mod-price{font-size:14px;font-weight:900;color:var(--caramel);}
+.scan-wait-icon{font-size:72px;margin-bottom:16px;animation:scanWaitPulse 1.5s infinite;}
+@keyframes scanWaitPulse{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.15);opacity:.6;}}
+.scan-wait-title{font-size:19px;font-weight:900;margin-bottom:10px;text-align:center;}
+.scan-wait-sub{font-size:13.5px;color:var(--muted);line-height:1.6;margin-bottom:20px;text-align:center;}
+.scan-wait-spinner{width:52px;height:52px;border-radius:50%;border:5px solid rgba(201,138,75,.15);border-top-color:var(--caramel);animation:spin 1s linear infinite;margin:0 auto 16px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.cash-total{text-align:center;font-size:13px;color:var(--muted);margin-bottom:14px;}
+.cash-total b{display:block;font-family:'Playfair Display',serif;font-size:34px;color:var(--caramel);font-weight:700;margin-top:4px;}
+.cash-input{width:100%;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px;text-align:center;font-size:24px;font-weight:800;color:var(--text);}
+.cash-change{text-align:center;font-size:17px;font-weight:800;color:var(--green-l);margin:14px 0 20px;}
+.cash-change.neg{color:var(--red);}
+.term-amount{text-align:center;font-family:'Playfair Display',serif;font-size:40px;color:var(--caramel);font-weight:700;margin-bottom:24px;}
+.term-status{text-align:center;font-size:13px;color:var(--muted);font-weight:600;margin-bottom:28px;min-height:20px;}
+.receipt{background:#f6f6f2;color:#141414;border-radius:14px;padding:22px 20px;font-family:'Courier New',monospace;font-size:12.5px;}
+.r-head{text-align:center;font-weight:900;font-size:15px;letter-spacing:1px;line-height:1.5;}
+.r-hr{border-top:1px dashed #b9b9b0;margin:12px 0;}
+.r-line{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px;font-size:12px;}
+.r-total{display:flex;justify-content:space-between;font-size:16px;font-weight:900;margin-top:4px;}
+.r-foot{text-align:center;font-size:10.5px;color:#777;margin-top:14px;line-height:1.6;}
+.r-bonus{background:#e8f7ea;border:1px dashed #7bc98c;border-radius:8px;padding:8px;text-align:center;font-size:11.5px;font-weight:800;color:#1a7a34;margin-top:12px;}
+.history-list{max-height:500px;overflow-y:auto;}
+.history-item{display:flex;justify-content:space-between;align-items:flex-start;padding:14px;border-bottom:1px solid var(--line);gap:12px;}
+.history-item:last-child{border-bottom:none;}
+.hi-left{flex:1;min-width:0;}
+.hi-id{font-weight:900;color:var(--caramel);font-size:16px;}
+.hi-time{font-size:12px;color:var(--muted);margin-top:2px;}
+.hi-name{font-weight:700;font-size:14px;margin-top:4px;}
+.hi-items{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4;}
+.hi-right{text-align:right;flex-shrink:0;}
+.hi-total{font-weight:900;color:var(--text);font-size:16px;}
+.hi-status{font-size:10.5px;padding:3px 8px;border-radius:6px;font-weight:800;text-transform:uppercase;margin-top:4px;display:inline-block;}
+.hi-refund{font-size:11.5px;color:#9be6a2;margin-top:6px;font-weight:700;}
+.hi-refund-btn{margin-top:6px;padding:6px 10px;border-radius:8px;background:rgba(229,72,77,.15);color:#ff8a8d;border:1px solid rgba(229,72,77,.4);font-size:11.5px;font-weight:800;cursor:pointer;}
+.history-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.history-tab{padding:8px 14px;border-radius:10px;background:var(--card);color:var(--muted);font-size:12.5px;font-weight:700;border:1px solid var(--line);}
+.history-tab.active{background:var(--caramel);color:var(--caramel-d);border-color:var(--caramel);}
+.refund-option{width:100%;min-height:72px;justify-content:flex-start;padding:16px 20px;display:flex;align-items:center;gap:14px;}
+.refund-option.disabled{opacity:.4;cursor:not-allowed;pointer-events:none;}
+.refund-option .ro-icon{font-size:26px;flex-shrink:0;}
+.refund-option .ro-info{text-align:left;flex:1;}
+.refund-option .ro-title{font-size:15px;font-weight:800;color:var(--text);}
+.refund-option .ro-sub{font-size:12.5px;color:var(--muted);margin-top:2px;}
+#adminOverlay{position:fixed;inset:0;background:var(--bg);z-index:1000;display:none;flex-direction:column;}
+#adminOverlay.open{display:flex;}
+#adminFrame{width:100%;height:100%;border:none;background:var(--bg);}
+</style>
+</head>
+<body>
+
+<div id="kioskTriggerArea"></div>
+<div id="toastContainer"></div>
+
+<div class="overlay open" id="loginModal">
+  <div class="modal" style="width:420px">
+    <div class="login-logo">☕</div>
+    <div class="login-title" id="loginTitle">Coffee POS</div>
+    <div class="login-sub">Вход в систему для сотрудников</div>
+    <div class="field"><input type="text" id="loginBar" placeholder="Логин" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="field"><input type="password" id="loginPass" placeholder="Пароль" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="big-btn" onclick="doLogin()">Войти в систему</button>
+    <div class="login-err" id="loginErr"></div>
+  </div>
+</div>
+
+<div class="overlay" id="shiftModal">
+  <div class="overlay" id="shiftModal">
+  <div class="modal" style="width:460px">
+    <div class="modal-title" style="margin-bottom:16px">Открытие смены</div>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:20px" id="shiftWelcome"></p>
+    <div class="field"><label>Разменная касса (₽)</label><input type="number" id="shiftCash" value="5000"></div>
+    <div class="field">
+      <label>Терминал оплаты</label>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
+        <label style="display:flex;gap:10px;align-items:flex-start;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;">
+          <input type="radio" name="terminalMode" value="separate" checked onchange="updateShiftMode()" style="margin-top:2px;accent-color:var(--caramel)">
+          <div>
+            <div style="font-weight:800;font-size:14px;color:var(--text);">📱 Отдельное устройство</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Терминал открыт на другом телефоне (страница /terminal)</div>
+          </div>
+        </label>
+        <label style="display:flex;gap:10px;align-items:flex-start;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;">
+          <input type="radio" name="terminalMode" value="customer" onchange="updateShiftMode()" style="margin-top:2px;accent-color:var(--caramel)">
+          <div>
+            <div style="font-weight:800;font-size:14px;color:var(--text);">🖥 На экране покупателя</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Терминал появится прямо на экране клиента (если нет отдельного)</div>
+          </div>
+        </label>
+      </div>
+    </div>
+    <button class="big-btn" onclick="openShift()">Открыть смену</button>
+  </div>
+</div>
+</div>
+
+<div class="overlay" id="shiftClosedModal">
+  <div class="modal" style="width:420px;text-align:center">
+    <div style="font-size:64px;margin-bottom:20px">🌙</div>
+    <div class="modal-title" style="margin-bottom:10px">Смена закрыта</div>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:30px">Все данные сохранены.</p>
+    <button class="big-btn" onclick="logout()">Выйти</button>
+  </div>
+</div>
+
+<div class="overlay" id="pinModal">
+  <div class="modal" style="width:360px;text-align:center">
+    <div class="modal-title" style="margin-bottom:10px">🔒 Выход из режима</div>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:20px">Введите PIN-код</p>
+    <input type="password" id="exitPinInput" maxlength="6" placeholder="••••" style="width:100%;text-align:center;font-size:24px;letter-spacing:10px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;color:var(--text);" onkeydown="if(event.key==='Enter')checkPin()">
+    <button class="big-btn" onclick="checkPin()">Разблокировать</button>
+    <button class="big-btn" onclick="closeModal('pinModal')" style="background:transparent;color:var(--muted);box-shadow:none;">Отмена</button>
+  </div>
+</div>
+
+<div class="overlay" id="breakSetupModal">
+  <div class="modal" style="width:400px">
+    <div class="modal-head"><div class="modal-title">Перерыв</div><button class="close-btn" onclick="closeModal('breakSetupModal')">×</button></div>
+    <div class="field"><label>Причина</label><input type="text" id="breakReason" placeholder="Обед"></div>
+    <div class="field"><label>Длительность</label><select id="breakDuration"><option value="5">5 мин</option><option value="10">10 мин</option><option value="15" selected>15 мин</option><option value="30">30 мин</option><option value="60">60 мин</option></select></div>
+    <button class="big-btn" onclick="startBreak()">Уйти на перерыв</button>
+  </div>
+</div>
+
+<div class="overlay" id="historyModal">
+  <div class="modal" style="width:800px">
+    <div class="modal-head"><div class="modal-title">📋 История заказов</div><button class="close-btn" onclick="closeModal('historyModal')">×</button></div>
+    <div class="history-tabs" id="historyTabs"></div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+</div>
+
+<div class="overlay" id="refundModal">
+  <div class="modal" style="width:440px">
+    <div class="modal-head"><div class="modal-title">Возврат средств</div><button class="close-btn" onclick="closeModal('refundModal')">×</button></div>
+    <div id="refundContent"></div>
+  </div>
+</div>
+
+<div class="overlay" id="modifierModal">
+  <div class="modal" style="width:420px">
+    <div class="modal-head"><div class="modal-title" id="modTitle">Добавки</div><button class="close-btn" onclick="closeModal('modifierModal')">×</button></div>
+    <div class="mod-list" id="modList"></div>
+    <div class="t-row grand"><span>Итого</span><b id="modTotal">0 ₽</b></div>
+    <button class="big-btn" onclick="addWithModifiers()">Добавить в заказ</button>
+  </div>
+</div>
+
+<div class="overlay" id="scanWaitingModal">
+  <div class="modal" style="width:440px;text-align:center">
+    <div class="modal-head"><div class="modal-title">📷 Сканирование карты</div><button class="close-btn" onclick="cancelLoyaltyScan()">×</button></div>
+    <div class="scan-wait-icon">📱</div>
+    <div class="scan-wait-title">Наведите карту на экран клиента</div>
+    <div class="scan-wait-sub" id="scanWaitingText">Попросите клиента показать QR-код.</div>
+    <div class="scan-wait-spinner"></div>
+    <div style="font-size:12px;color:var(--muted)" id="scanWaitingHint">Сканирование идёт на экране клиента</div>
+    <button class="btn-top" onclick="cancelLoyaltyScan()" style="width:100%;margin-top:20px;height:46px;font-size:14px;">Отменить</button>
+  </div>
+</div>
+
+<div class="overlay" id="cashModal">
+  <div class="modal" style="width:420px">
+    <div class="modal-head"><div class="modal-title">💵 Наличные</div><button class="close-btn" onclick="closeModal('cashModal')">×</button></div>
+    <div class="cash-total">К оплате <b id="cashTotal">0 ₽</b></div>
+    <input type="number" id="cashInput" placeholder="Получено от клиента" class="cash-input" oninput="calcCashChange()">
+    <div class="cash-change" id="cashChange">Сдача: 0 ₽</div>
+    <button class="big-btn" id="cashConfirmBtn" onclick="finishCash()" disabled>Завершить</button>
+  </div>
+</div>
+
+<div class="overlay" id="termModal">
+  <div class="modal" style="text-align:center;width:420px">
+    <div class="modal-title" style="margin-bottom:15px">💳 Терминал</div>
+    <div class="term-amount" id="termAmount">0 ₽</div>
+    <div class="term-status" id="termStatus">Отправка запроса…</div>
+    <button class="btn-top" onclick="cancelTerminalWait()" style="width:100%;height:48px;font-size:14px;">Отменить оплату</button>
+  </div>
+</div>
+
+<div class="overlay" id="receiptModal">
+  <div class="modal" style="width:440px">
+    <div class="modal-head"><div class="modal-title">✅ Чек</div><button class="close-btn" onclick="closeModal('receiptModal')">×</button></div>
+    <div id="receiptBody"></div>
+    <button class="big-btn" style="margin-top:16px" onclick="newOrder()">Новый заказ</button>
+  </div>
+</div>
+
+<div class="app" id="app" style="display:none">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-box">☕</div>
+      <div><div class="brand-name" id="shopName">Coffee POS</div><div class="user-name" id="userNameDisplay">Сотрудник</div></div>
+    </div>
+    <div class="top-right">
+      <div class="term-chip" id="termChip"><span class="dot"></span><span id="termChipText">Терминал офлайн</span></div>
+      <button class="btn-fullscreen" onclick="toggleKiosk()">⛶</button>
+      <button class="btn-top" onclick="openHistory()">📋 История</button>
+      <button class="btn-top" id="btnAdmin" onclick="openAdmin()" style="display:none">⚙️ Админка</button>
+      <button class="btn-top" id="btnBreak" onclick="openBreakSetup()">☕ Перерыв</button>
+      <button class="btn-top" onclick="closeShift()">🌙 Закрыть смену</button>
+      <button class="btn-top" style="color:#ff8a8d;border-color:rgba(229,72,77,.3)" onclick="logout()">🚪 Выход</button>
+    </div>
+  </header>
+  <div class="break-timer-bar" id="breakTimerBar">
+    <div style="display:flex;align-items:center;gap:15px;"><span>⏸</span><span id="breakReasonDisplay">Перерыв</span><span style="font-weight:600;color:var(--text)">До конца: <span id="breakCountdown">00:00</span></span></div>
+    <button class="btn-top" onclick="endBreak()" style="background:#e5484d;color:#fff;padding:10px 20px;font-weight:800;">Я НА МЕСТЕ</button>
+  </div>
+  <div class="layout">
+    <section class="catalog">
+      <div class="cats" id="cats"></div>
+      <div class="grid" id="grid"></div>
+    </section>
+    <aside class="order-panel">
+      <div class="panel-head">Текущий заказ</div>
+      <div class="panel-body" id="cartItems"></div>
+      <div class="panel-extra">
+        <div class="field-with-btn"><input id="customerNameInput" placeholder="Имя клиента" oninput="syncCart()"></div>
+        <div id="promoBlock"></div>
+        <div id="loyaltyBlock"></div>
+        <div class="totals" id="totals"></div>
+      </div>
+      <div class="panel-foot">
+        <button class="pay-btn cash" onclick="payCash()" id="cashBtn">💵 Наличные<small>с расчётом сдачи</small></button>
+        <button class="pay-btn card" onclick="payTerminal()" id="cardBtn">💳 Терминал<small>телефон</small></button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="adminOverlay"><iframe id="adminFrame" src="about:blank"></iframe></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => new Intl.NumberFormat('ru-RU').format(Math.round(n || 0));
+const money = n => fmt(n) + ' ₽';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+const socket = io();
+socket.on('connect', () => { socket.emit('role', 'pos'); console.log('[pos] connected'); });
+
+const CATS = [
+  { id: 'coffee', name: 'Кофе', icon: '☕' },
+  { id: 'drinks', name: 'Напитки', icon: '🥤' },
+  { id: 'bakery', name: 'Выпечка', icon: '🥐' },
+  { id: 'dessert', name: 'Десерты', icon: '🍰' },
+  { id: 'food', name: 'Еда', icon: '🥪' }
+];
+
+let state = {
+  token: null, user: null,
+  products: [], customers: [], promos: [], orders: [],
+  settings: { shopName: 'Coffee POS', exitPin: '1234' },
+  cart: [], promo: null, loyalty: null, loyaltyAction: 'earn',
+  loyaltySpent: 0, freeCoffeeUsed: false,
+  activeCat: 'coffee', shift: null, activeBreak: null,
+  historyFilter: 'all', refundOrderId: null
+};
+
+let breakInterval = null, kioskClicks = 0, kioskTimer = null, scanWaitTimer = null, actx = null;
+
+function beep(freq, dur) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.08, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+    o.connect(g).connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + dur);
+  } catch (e) {}
+}
+function showToast(text) {
+  const c = $('toastContainer'); const el = document.createElement('div');
+  el.className = 'toast'; el.textContent = text; c.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 300); }, 2800);
+}
+function openModal(id) { $(id).classList.add('open'); }
+function closeModal(id) { $(id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(ov => { ov.addEventListener('click', e => { if (e.target === ov) ov.classList.remove('open'); }); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open')); });
+
+async function api(url, opts = {}) {
+  if (state.token) opts.headers = { ...(opts.headers || {}), 'Authorization': state.token };
+  if (opts.body && typeof opts.body !== 'string') { opts.body = JSON.stringify(opts.body); opts.headers = { ...(opts.headers || {}), 'Content-Type': 'application/json' }; }
+  const res = await fetch(url, opts);
+  const ct = res.headers.get('content-type') || '';
+  let data = null;
+  if (ct.includes('application/json')) data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error((data && (data.error || data.message)) || `Ошибка ${res.status}`);
+  return data ?? { ok: true };
+}
+
+async function doLogin() {
+  const u = ($('loginBar') || $('loginUser')).value.trim();
+  const p = $('loginPass').value;
+  const errEl = $('loginErr'); if (errEl) errEl.textContent = '';
+  if (!u || !p) { if (errEl) errEl.textContent = 'Введите логин и пароль'; return; }
+  try {
+    const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: u, password: p }) });
+    const data = await res.json();
+    if (!data.ok) { if (errEl) errEl.textContent = data.error || 'Неверный логин или пароль'; return; }
+    state.token = data.token; state.user = data.user;
+    localStorage.setItem('pos_token', JSON.stringify(data));
+    checkShift();
+  } catch (e) { if (errEl) errEl.textContent = 'Ошибка сервера'; }
+}
+
+async function checkShift() {
+  closeModal('loginModal');
+  try {
+    const shift = await api('/api/shift');
+    if (shift && shift.status === 'open') { state.shift = shift; await startApp(); }
+    else { $('shiftWelcome').textContent = 'Сотрудник: ' + (state.user.name || state.user.username); openModal('shiftModal'); }
+  } catch (e) { $('shiftWelcome').textContent = 'Сотрудник: ' + (state.user.name || state.user.username); openModal('shiftModal'); }
+}
+async function openShift() {
+  const cash = Number($('shiftCash').value) || 0;
+  const modeEl = document.querySelector('input[name="terminalMode"]:checked');
+  const terminalMode = modeEl ? modeEl.value : 'separate';
+  try {
+    await api('/api/shift/open', {
+      method: 'POST',
+      body: { baristaId: state.user.id, baristaName: state.user.name, cashStart: cash, terminalMode }
+    });
+    closeModal('shiftModal');
+    await startApp();
+  } catch (e) { showToast('Ошибка: ' + e.message); }
+}
+async function closeShift() {
+  if (!confirm('Закрыть смену?')) return;
+  try { await api('/api/shift/close', { method: 'POST' }); $('app').style.display = 'none'; openModal('shiftClosedModal'); }
+  catch (e) { showToast('Ошибка: ' + e.message); }
+}
+function logout() { localStorage.removeItem('pos_token'); location.reload(); }
+
+async function loadData() {
+  const [products, customers, promos, settings, orders, shift, activeBreak] = await Promise.all([
+    api('/api/products').catch(() => []), api('/api/customers').catch(() => []),
+    api('/api/promos').catch(() => []), api('/api/settings').catch(() => ({})),
+    api('/api/orders').catch(() => []), api('/api/shift').catch(() => null),
+    api('/api/break').catch(() => null)
+  ]);
+  state.products = Array.isArray(products) ? products : [];
+  state.customers = Array.isArray(customers) ? customers : [];
+  state.promos = Array.isArray(promos) ? promos : [];
+  state.settings = settings || {};
+  state.orders = Array.isArray(orders) ? orders : [];
+  state.shift = shift; state.activeBreak = activeBreak;
+  if (state.settings.shopName) $('shopName').textContent = state.settings.shopName;
+  if (state.activeBreak) showBreakBar(state.activeBreak);
+}
+async function startApp() {
+  $('app').style.display = 'flex';
+  $('userNameDisplay').textContent = state.user.name || state.user.username;
+  if (state.user.role === 'admin') $('btnAdmin').style.display = 'inline-block';
+  await loadData();
+  renderCats(); renderGrid(); renderCart(); syncCart();
+}
+
+function renderCats() {
+  $('cats').innerHTML = CATS.map(c => `<button class="cat ${c.id === state.activeCat ? 'active' : ''}" onclick="setCat('${c.id}')"><span>${c.icon}</span>${c.name}</button>`).join('');
+}
+function setCat(id) { state.activeCat = id; renderCats(); renderGrid(); }
+function renderGrid() {
+  const list = state.products.filter(p => p.cat === state.activeCat);
+  $('grid').innerHTML = list.map(p => {
+    const inCart = state.cart.filter(it => it.productId == p.id).reduce((s, it) => s + it.qty, 0);
+    return `<button class="prod" onclick="addToCart(${p.id})">${inCart ? `<span class="qty-badge">${inCart}</span>` : ''}<span class="p-emoji">${esc(p.icon || '🍽')}</span><span class="p-name">${esc(p.name)}</span><span class="p-price">${fmt(p.price)} ₽</span></button>`;
+  }).join('');
+}
+
+function addToCart(productId) {
+  const p = state.products.find(x => x.id == productId); if (!p) return;
+  if (Array.isArray(p.modifiers) && p.modifiers.length > 0) { openModifiersModal(p); return; }
+  addProductToCart(p, []);
+}
+
+function addProductToCart(product, modifiers) {
+  const existing = state.cart.find(it => it.productId === product.id && JSON.stringify(it.modifiers || []) === JSON.stringify(modifiers));
+  if (existing) existing.qty++;
+  else state.cart.push({ productId: product.id, name: product.name, price: product.price + (modifiers || []).reduce((s, m) => s + (m.price || 0), 0), cat: product.cat, icon: product.icon, qty: 1, modifiers: modifiers || [] });
+  if (product.cat === 'coffee') tryApplyFreeCoffee(true);
+  renderGrid(); renderCart(); syncCart(); beep(1000, 0.04);
+}
+
+let currentProduct = null, selectedMods = [];
+function openModifiersModal(p) { currentProduct = p; selectedMods = []; $('modTitle').textContent = p.name + ' — добавки'; renderMods(); openModal('modifierModal'); }
+function renderMods() {
+  const p = currentProduct; if (!p) return;
+  const mods = Array.isArray(p.modifiers) ? p.modifiers : [];
+  $('modList').innerHTML = mods.map((m, i) => `<label class="mod-item"><input type="checkbox" ${selectedMods.find(s => s.name === m.name) ? 'checked' : ''} onchange="toggleMod(${i})"><span class="mod-name">${esc(m.name)}</span><span class="mod-price">${m.price > 0 ? '+' + fmt(m.price) + ' ₽' : 'бесплатно'}</span></label>`).join('');
+  $('modTotal').textContent = money(p.price + selectedMods.reduce((s, m) => s + (m.price || 0), 0));
+}
+function toggleMod(i) { const p = currentProduct; if (!p) return; const m = p.modifiers[i]; const idx = selectedMods.findIndex(s => s.name === m.name); if (idx === -1) selectedMods.push(m); else selectedMods.splice(idx, 1); renderMods(); }
+function addWithModifiers() { if (!currentProduct) return; addProductToCart(currentProduct, [...selectedMods]); closeModal('modifierModal'); currentProduct = null; selectedMods = []; }
+
+function incItem(idx) { state.cart[idx].qty++; renderGrid(); renderCart(); syncCart(); }
+function decItem(idx) { state.cart[idx].qty--; if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1); renderGrid(); renderCart(); syncCart(); }
+
+function renderCart() {
+  if (state.cart.length === 0) $('cartItems').innerHTML = '<div class="empty">Корзина пуста</div>';
+  else $('cartItems').innerHTML = state.cart.map((it, i) => {
+    const mods = (it.modifiers || []).length ? `<div style="font-size:11.5px;color:var(--muted);margin-top:2px">+ ${it.modifiers.map(m => esc(m.name)).join(', ')}</div>` : '';
+    return `<div class="citem"><div class="ci-emoji">${esc(it.icon || '🍽')}</div><div class="ci-info"><div class="ci-name">${esc(it.name)}</div><div class="ci-price">${fmt(it.price)} ₽ / шт</div>${mods}</div><div class="stepper"><button onclick="decItem(${i})">−</button><span>${it.qty}</span><button onclick="incItem(${i})">+</button></div><div class="ci-sum">${fmt(it.price * it.qty)} ₽</div></div>`;
+  }).join('');
+  renderTotals(); renderLoyaltyBlock(); renderPromoBlock();
+}
+
+function totals() {
+  const subtotal = state.cart.reduce((s, it) => s + (it.price || 0) * (it.qty || 1), 0);
+  let freeDiscount = 0;
+  if (state.freeCoffeeUsed) {
+    const coffees = state.cart.filter(it => it.cat === 'coffee');
+    if (coffees.length) { const cheapest = coffees.reduce((m, it) => (it.price < m.price) ? it : m); freeDiscount = cheapest.price; }
+  }
+  let promoDisc = 0;
+  if (state.promo) { promoDisc = state.promo.type === 'percent' ? subtotal * state.promo.value / 100 : Math.min(state.promo.value, subtotal); }
+  let loyaltyDisc = 0;
+  if (state.loyalty && state.loyaltyAction === 'earn') loyaltyDisc = Math.max(0, subtotal - freeDiscount - promoDisc) * 0.05;
+  let spent = 0;
+  if (state.loyalty && state.loyaltyAction === 'spend') {
+    const maxSpend = Math.min(state.loyalty.bonus || 0, subtotal - freeDiscount - promoDisc);
+    spent = Math.min(state.loyaltySpent || 0, maxSpend);
+  }
+  const discount = Math.min(subtotal, freeDiscount + promoDisc + loyaltyDisc + spent);
+  const total = Math.max(0, subtotal - discount);
+  return { subtotal, freeDiscount, promoDisc, loyaltyDisc, spent, discount, total };
+}
+
+function renderTotals() {
+  const t = totals(); let html = '';
+  html += `<div class="t-row"><span>Товары (${state.cart.reduce((s, it) => s + it.qty, 0)} шт)</span><b>${money(t.subtotal)}</b></div>`;
+  if (t.freeDiscount > 0) html += `<div class="t-row disc"><span>🎁 7-й кофе в подарок</span><b>−${money(t.freeDiscount)}</b></div>`;
+  if (t.promoDisc > 0) html += `<div class="t-row disc"><span>Промокод «${esc(state.promo.code)}»</span><b>−${money(t.promoDisc)}</b></div>`;
+  if (t.loyaltyDisc > 0) html += `<div class="t-row disc"><span>Кэшбэк 5% (начислим)</span><b>+${money(t.loyaltyDisc)}</b></div>`;
+  if (t.spent > 0) html += `<div class="t-row disc"><span>💚 Списание бонусов</span><b>−${money(t.spent)}</b></div>`;
+  html += `<div class="t-row grand"><span>Итого</span><b>${money(t.total)}</b></div>`;
+  $('totals').innerHTML = html;
+  const empty = state.cart.length === 0;
+  $('cashBtn').disabled = empty; $('cardBtn').disabled = empty;
+}
+
+function renderPromoBlock() {
+  const el = $('promoBlock');
+  if (state.promo) {
+    const label = state.promo.type === 'percent' ? `−${state.promo.value}%` : `−${state.promo.value} ₽`;
+    el.innerHTML = `<div class="chip-ok"><span>🏷️ Промокод «${esc(state.promo.code)}» · ${label}</span><button onclick="removePromo()">✕</button></div>`;
+  } else {
+    el.innerHTML = `<div class="field-with-btn"><input id="promoInput" placeholder="Промокод" onkeydown="if(event.key==='Enter')applyPromo()"><button onclick="applyPromo()">Применить</button></div><div id="promoErr"></div>`;
+  }
+}
+function applyPromo() {
+  const inp = $('promoInput'); if (!inp) return;
+  const code = inp.value.trim().toUpperCase(); if (!code) return;
+  const found = state.promos.find(p => p.code === code);
+  if (!found) { $('promoErr').innerHTML = '<div class="chip-err">Промокод не найден</div>'; beep(300, 0.2); return; }
+  state.promo = { code, type: found.type, value: found.value };
+  beep(1000, 0.08); renderCart(); syncCart();
+}
+function removePromo() { state.promo = null; renderCart(); syncCart(); }
+
+function renderLoyaltyBlock() {
+  const el = $('loyaltyBlock'); let html = '';
+  if (state.loyalty) {
+    const l = state.loyalty;
+    html += `<div class="chip-ok"><span>💚 ${esc(l.name || 'Клиент')}<br><span style="font-weight:600;opacity:.85;font-size:11.5px">Бонусов: ${fmt(l.bonus || 0)} · Кофе: ${l.coffeeCount || 0}/7</span></span><button onclick="removeLoyalty()">✕</button></div>`;
+    html += `<div class="loyalty-toggle">
+      <button class="${state.loyaltyAction === 'earn' ? 'active' : ''}" onclick="setLoyaltyAction('earn')">💚 Накопить 5%</button>
+      <button class="${state.loyaltyAction === 'spend' ? 'active' : ''}" onclick="setLoyaltyAction('spend')">💸 Списать бонусы</button>
+    </div>`;
+    if (state.loyaltyAction === 'spend') {
+      const t = totals();
+      const maxSpend = Math.min(l.bonus || 0, t.subtotal - t.freeDiscount - t.promoDisc);
+      html += `<div class="field-with-btn"><input type="number" id="spendInput" placeholder="Сколько списать (макс. ${fmt(maxSpend)})" value="${state.loyaltySpent || 0}" oninput="onSpendInput(this.value)"><button onclick="setSpendMax()">Все</button></div>`;
+    }
+    if (l.freeCoffeeAvailable) {
+      if (state.freeCoffeeUsed) html += `<button class="free-coffee-btn cancel" onclick="cancelFreeCoffee()">✕ Отменить бесплатный кофе</button>`;
+      else {
+        const hasCoffee = state.cart.some(it => it.cat === 'coffee');
+        if (hasCoffee) html += `<button class="free-coffee-btn" onclick="applyFreeCoffeeManual()">🎁 Применить бесплатный кофе</button>`;
+        else html += `<div class="chip-info"><span>🎁 Доступен бесплатный кофе — добавьте кофе в заказ</span></div>`;
+      }
+    }
+  } else {
+    html += `<button class="loyalty-btn" onclick="requestLoyaltyScan()">📷 Отсканировать лояльность</button>`;
+    html += `<div class="field-with-btn"><input id="loyaltyPhoneInput" placeholder="Телефон для поиска" onkeydown="if(event.key==='Enter')findLoyaltyByPhone()"><button onclick="findLoyaltyByPhone()">Найти</button></div><div id="loyaltyErr"></div>`;
+  }
+  el.innerHTML = html;
+}
+function setLoyaltyAction(action) { state.loyaltyAction = action; if (action === 'earn') state.loyaltySpent = 0; renderCart(); syncCart(); }
+function onSpendInput(v) { state.loyaltySpent = Math.max(0, Number(v) || 0); renderTotals(); syncCart(); }
+function setSpendMax() { const t = totals(); const maxSpend = Math.min(state.loyalty.bonus || 0, t.subtotal - t.freeDiscount - t.promoDisc); state.loyaltySpent = Math.floor(maxSpend); renderCart(); syncCart(); }
+function removeLoyalty() { state.loyalty = null; state.freeCoffeeUsed = false; state.loyaltySpent = 0; state.loyaltyAction = 'earn'; renderCart(); syncCart(); }
+
+function requestLoyaltyScan() {
+  socket.emit('scan-start');
+  $('scanWaitingText').textContent = 'Попросите клиента показать QR-код.';
+  $('scanWaitingHint').textContent = 'Сканирование идёт на экране клиента';
+  openModal('scanWaitingModal');
+  clearTimeout(scanWaitTimer);
+  scanWaitTimer = setTimeout(() => { if ($('scanWaitingModal').classList.contains('open')) { cancelLoyaltyScan(); showToast('Время ожидания истекло'); } }, 60000);
+}
+function cancelLoyaltyScan() { socket.emit('scan-cancel'); clearTimeout(scanWaitTimer); closeModal('scanWaitingModal'); }
+
+async function findLoyaltyByPhone() {
+  const inp = $('loyaltyPhoneInput'); if (!inp) return;
+  const phone = inp.value.trim(); if (!phone) return;
+  const errEl = $('loyaltyErr'); if (errEl) errEl.innerHTML = '';
+  try {
+    const res = await api('/api/loyalty/find?phone=' + encodeURIComponent(phone));
+    if (!res || !res.ok) { if (errEl) errEl.innerHTML = `<div class="chip-err">${esc(res.error || 'Не найден')}</div>`; return; }
+    state.loyalty = { id: res.id, name: res.name, phone: res.phone, bonus: res.bonus, coffeeCount: res.coffeeCount, freeCoffeeAvailable: res.freeCoffeeAvailable, loyaltyCode: res.loyaltyCode, source: 'manual' };
+    tryApplyFreeCoffee(true); renderCart(); syncCart(); showToast('Клиент найден: ' + res.name);
+  } catch (e) { if (errEl) errEl.innerHTML = `<div class="chip-err">${esc(e.message || 'Не найден')}</div>`; }
+}
+
+function tryApplyFreeCoffee(silent) {
+  if (!state.loyalty || !state.loyalty.freeCoffeeAvailable) return false;
+  if (state.freeCoffeeUsed) return true;
+  const hasCoffee = state.cart.some(it => it.cat === 'coffee');
+  if (!hasCoffee) return false;
+  state.freeCoffeeUsed = true;
+  if (!silent) showToast('🎁 Бесплатный кофе применён');
+  return true;
+}
+function applyFreeCoffeeManual() { if (tryApplyFreeCoffee(false)) { renderCart(); syncCart(); } else showToast('Добавьте кофе в корзину'); }
+function cancelFreeCoffee() { state.freeCoffeeUsed = false; renderCart(); syncCart(); }
+
+function syncCart() {
+  const t = totals();
+  const customerName = ($('customerNameInput') && $('customerNameInput').value.trim()) || '';
+  socket.emit('cart-update', {
+    items: state.cart.map(it => ({ name: it.name, price: it.price, qty: it.qty, cat: it.cat, productId: it.productId })),
+    total: t.total, customerName,
+    promo: state.promo ? { code: state.promo.code, discount: t.promoDisc } : null,
+    loyalty: state.loyalty ? {
+      name: state.loyalty.name, loyaltyCode: state.loyalty.loyaltyCode,
+      bonus: state.loyalty.bonus || 0, coffeeCount: state.loyalty.coffeeCount || 0,
+      freeCoffeeAvailable: !!state.loyalty.freeCoffeeAvailable,
+      source: state.loyalty.source || 'manual'
+    } : null
+  });
+}
+
+function payCash() {
+  if (state.cart.length === 0) return;
+  const t = totals();
+  $('cashTotal').textContent = money(t.total);
+  $('cashInput').value = '';
+  updateCashCalc(); openModal('cashModal');
+  setTimeout(() => $('cashInput').focus(), 100);
+}
+function calcCashChange() { updateCashCalc(); }
+function updateCashCalc() {
+  const t = totals(); const received = Number($('cashInput').value) || 0;
+  const change = received - t.total; const el = $('cashChange');
+  if (received === 0) { el.textContent = 'Сдача: 0 ₽'; el.classList.remove('neg'); }
+  else if (change < 0) { el.textContent = 'Не хватает: ' + money(-change); el.classList.add('neg'); }
+  else { el.textContent = 'Сдача: ' + money(change); el.classList.remove('neg'); }
+  $('cashConfirmBtn').disabled = received < t.total;
+}
+
+async function finishCash() {
+  const t = totals(); const received = Number($('cashInput').value) || 0;
+  if (received < t.total) return;
+  const customerName = ($('customerNameInput') && $('customerNameInput').value.trim()) || 'Гость';
+  const payload = {
+    items: state.cart, total: t.total, payment: 'Наличные',
+    customerName,
+    loyaltyId: state.loyalty ? state.loyalty.id : null,
+    loyaltyAction: state.loyaltyAction,
+    loyaltySpent: t.spent,
+    freeCoffeeUsed: state.freeCoffeeUsed,
+    tip: 0,
+    paymentInfo: { received, change: received - t.total }
+  };
+  try {
+    const res = await api('/api/orders', { method: 'POST', body: payload });
+    closeModal('cashModal');
+    showReceipt(res.order, { method: 'Наличные', received, change: received - t.total });
+    resetOrderState();
+  } catch (e) { showToast('Ошибка: ' + e.message); }
+}
+
+let pendingTerminalOrder = null;
+function payTerminal() {
+  if (state.cart.length === 0) return;
+  const t = totals();
+  const customerName = ($('customerNameInput') && $('customerNameInput').value.trim()) || 'Гость';
+  pendingTerminalOrder = {
+    items: state.cart.map(it => ({ ...it })), total: t.total, customerName,
+    promoDisc: t.promoDisc, promoCode: state.promo ? state.promo.code : null,
+    loyaltyDisc: t.loyaltyDisc, loyaltyId: state.loyalty ? state.loyalty.id : null,
+    loyaltyName: state.loyalty ? state.loyalty.name : null,
+    loyaltyCode: state.loyalty ? state.loyalty.loyaltyCode : null,
+    freeCoffeeUsed: state.freeCoffeeUsed, freeDiscount: t.freeDiscount, spent: t.spent
+  };
+  $('termAmount').textContent = money(t.total);
+  $('termStatus').textContent = 'Отправка запроса…';
+  openModal('termModal');
+  socket.emit('pay-request', {
+  amount: t.total, items: state.cart, customerName,
+  loyaltyId: state.loyalty ? state.loyalty.id : null,
+  loyaltyAction: state.loyaltyAction,
+  loyaltySpent: t.spent,
+  freeCoffeeUsed: state.freeCoffeeUsed,
+  baristaName: state.user ? state.user.name : 'Бариста'
+}, (res) => {
+  if (!res || !res.ok) {
+    let err = 'Ошибка';
+    if (res && res.error === 'no-terminal') err = 'Терминал не подключён. Подключите /terminal или выберите режим «На экране покупателя» в настройках смены';
+    else if (res && res.error === 'no-customer') err = 'Экран покупателя не открыт';
+    else if (res && res.error === 'busy') err = 'Терминал занят';
+    $('termStatus').textContent = err; showToast(err);
+    pendingTerminalOrder = null;
+    setTimeout(() => closeModal('termModal'), 3500);
+  } else {
+    if (res.terminalMode === 'customer') {
+      $('termStatus').textContent = '👤 Оплата на экране покупателя…';
+    } else {
+      $('termStatus').textContent = 'Ожидание оплаты на терминале…';
+    }
+  }
+});
+}
+function cancelTerminalWait() { socket.emit('pay-cancel-request'); pendingTerminalOrder = null; closeModal('termModal'); }
+
+socket.on('terminal-status', (s) => {
+  const chip = $('termChip'), txt = $('termChipText'); if (!chip) return;
+  if (s && s.online) { chip.classList.add('online'); txt.textContent = 'Терминал онлайн'; }
+  else { chip.classList.remove('online'); txt.textContent = 'Терминал офлайн'; }
+});
+
+socket.on('scan-result', (res) => {
+  if (res && res.ok) {
+    const c = res.customer;
+    state.loyalty = { id: c.id, name: c.name, phone: c.phone, bonus: c.bonus, coffeeCount: c.coffeeCount, freeCoffeeAvailable: c.freeCoffeeAvailable, loyaltyCode: c.loyaltyCode, source: 'scan' };
+    cancelLoyaltyScan(); tryApplyFreeCoffee(true); renderCart(); syncCart();
+    showToast('Клиент: ' + c.name); beep(1320, 0.1);
+  } else {
+    const hint = $('scanWaitingHint'); if (hint) hint.textContent = 'Не найдено…'; beep(300, 0.2);
+  }
+});
+socket.on('scan-started', () => { const hint = $('scanWaitingHint'); if (hint) hint.textContent = 'Сканирование запущено…'; });
+
+socket.on('pay-status', (d) => {
+  const st = $('termStatus'); if (!st) return;
+  const map = { 'awaiting-card': 'Ожидание карты…', 'card-detected': 'Карта прочитана', 'pin-required': 'Ввод ПИН…', 'processing': 'Обработка…' };
+  if (map[d.status]) st.textContent = map[d.status];
+});
+
+socket.on('pay-result', (data) => {
+  if (!pendingTerminalOrder) { closeModal('termModal'); return; }
+  if (data.approved) {
+    $('termStatus').textContent = 'Оплата прошла ✓';
+    beep(1320, 0.15); setTimeout(() => beep(1600, 0.2), 150);
+    const order = {
+      id: data.orderId || '—', time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+      items: pendingTerminalOrder.items, total: data.amount || pendingTerminalOrder.total,
+      payment: { method: 'Картой', card: data.card || '•••• 4417' },
+      customerName: pendingTerminalOrder.customerName
+    };
+    closeModal('termModal');
+    showReceipt(order, { method: 'Картой', card: data.card || '•••• 4417', received: order.total, change: 0 });
+    resetOrderState();
+  } else {
+    $('termStatus').textContent = 'Оплата отменена'; showToast('Оплата не прошла');
+    pendingTerminalOrder = null; setTimeout(() => closeModal('termModal'), 2000);
+  }
+});
+
+socket.on('customers-updated', async () => { try { state.customers = await api('/api/customers'); } catch (e) {} });
+socket.on('menu-updated', async () => { try { state.products = await api('/api/products'); renderGrid(); } catch (e) {} });
+socket.on('promos-updated', async () => { try { state.promos = await api('/api/promos'); } catch (e) {} });
+socket.on('orders-updated', async () => { try { state.orders = await api('/api/orders'); if ($('historyModal').classList.contains('open')) { renderHistoryTabs(); renderHistoryList(); } } catch (e) {} });
+socket.on('break-started', (b) => { state.activeBreak = b; showBreakBar(b); });
+socket.on('break-ended', () => { state.activeBreak = null; hideBreakBar(); });
+socket.on('settings-updated', () => {
+  fetch('/api/settings').then(r => r.json()).then(s => { state.settings = s; if (s.shopName) $('shopName').textContent = s.shopName; }).catch(() => {});
+});
+
+/* ===== РЕЗУЛЬТАТ ВОЗВРАТА НА КАРТУ ===== */
+socket.on('refund-card-result', (data) => {
+  if (data.ok) {
+    showToast('Возврат на карту выполнен: ' + money(data.amount));
+    api('/api/orders').then(o => { state.orders = Array.isArray(o) ? o : []; if ($('historyModal').classList.contains('open')) { renderHistoryTabs(); renderHistoryList(); } }).catch(() => {});
+  } else {
+    const reasons = { timeout: 'Время ожидания истекло', 'terminal-disconnected': 'Терминал отключился', declined: 'Карта отклонена', cancelled: 'Отменено', busy: 'Терминал занят' };
+    showToast('Возврат не выполнен: ' + (reasons[data.error] || data.error || 'ошибка'));
+  }
+});
+
+function showReceipt(order, paymentInfo) {
+  const items = order.items || []; let html = '';
+  html += `<div class="receipt"><div class="r-head">☕ ${esc(state.settings.shopName || 'Coffee POS')}</div><div class="r-hr"></div><div class="r-line"><span>Чек №</span><b>${esc(order.id)}</b></div><div class="r-line"><span>Время</span><b>${esc(order.time)}</b></div><div class="r-line"><span>Кассир</span><b>${esc(state.user.name || state.user.username)}</b></div><div class="r-hr"></div>`;
+  items.forEach(it => {
+    const sum = (it.price || 0) * (it.qty || 1);
+    html += `<div class="r-line"><span>${esc(it.name)} ×${it.qty || 1}</span><span>${fmt(sum)} ₽</span></div>`;
+    if (it.modifiers && it.modifiers.length) it.modifiers.forEach(m => {
+      html += `<div class="r-line" style="font-size:10px;color:#666"><span style="padding-left:10px">+ ${esc(m.name)}</span><span>${m.price > 0 ? '+' + fmt(m.price) + ' ₽' : ''}</span></div>`;
+    });
+  });
+  html += `<div class="r-hr"></div><div class="r-total"><span>ИТОГО</span><span>${fmt(order.total)} ₽</span></div><div class="r-hr"></div>`;
+  if (paymentInfo) {
+    html += `<div class="r-line"><span>Оплата</span><b>${esc(paymentInfo.method)}</b></div>`;
+    if (paymentInfo.method === 'Наличные') {
+      html += `<div class="r-line"><span>Получено</span><span>${fmt(paymentInfo.received)} ₽</span></div>`;
+      html += `<div class="r-line"><span>Сдача</span><span>${fmt(paymentInfo.change)} ₽</span></div>`;
+    } else if (paymentInfo.method === 'Картой') {
+      html += `<div class="r-line"><span>Карта</span><span>${esc(paymentInfo.card || '•••• 4417')}</span></div>`;
+    }
+  }
+  if (state.loyalty) html += `<div class="r-bonus">💚 ${esc(state.loyalty.name)}<br>Начислено: +${Math.floor(order.total * 0.05)}</div>`;
+  html += `<div class="r-foot">Спасибо за покупку! ☕</div></div>`;
+  $('receiptBody').innerHTML = html;
+  openModal('receiptModal');
+}
+function newOrder() { closeModal('receiptModal'); resetOrderState(); }
+function resetOrderState() {
+  state.cart = []; state.promo = null; state.loyalty = null;
+  state.loyaltyAction = 'earn'; state.loyaltySpent = 0; state.freeCoffeeUsed = false;
+  if ($('customerNameInput')) $('customerNameInput').value = '';
+  renderCart(); renderGrid(); syncCart();
+}
+
+async function openHistory() {
+  try { state.orders = await api('/api/orders'); } catch (e) {}
+  renderHistoryTabs(); renderHistoryList(); openModal('historyModal');
+}
+
+function renderHistoryTabs() {
+  const f = state.historyFilter;
+  const counts = {
+    all: state.orders.length,
+    done: state.orders.filter(o => o.status === 'done').length,
+    cancelled: state.orders.filter(o => o.status === 'cancelled').length,
+    pending: state.orders.filter(o => ['pending', 'pending-payment', 'cooking', 'ready'].includes(o.status)).length
+  };
+  $('historyTabs').innerHTML = `
+    <button class="history-tab ${f === 'all' ? 'active' : ''}" onclick="setHistoryFilter('all')">Все (${counts.all})</button>
+    <button class="history-tab ${f === 'done' ? 'active' : ''}" onclick="setHistoryFilter('done')">Выданные (${counts.done})</button>
+    <button class="history-tab ${f === 'cancelled' ? 'active' : ''}" onclick="setHistoryFilter('cancelled')">Отменённые (${counts.cancelled})</button>
+    <button class="history-tab ${f === 'pending' ? 'active' : ''}" onclick="setHistoryFilter('pending')">В работе (${counts.pending})</button>`;
+}
+function setHistoryFilter(f) { state.historyFilter = f; renderHistoryTabs(); renderHistoryList(); }
+
+function renderHistoryList() {
+  let list = [...state.orders].reverse();
+  if (state.historyFilter !== 'all') {
+    if (state.historyFilter === 'pending') list = list.filter(o => ['pending', 'pending-payment', 'cooking', 'ready'].includes(o.status));
+    else list = list.filter(o => o.status === state.historyFilter);
+  }
+  if (list.length === 0) { $('historyList').innerHTML = '<div class="empty">Заказов нет</div>'; return; }
+  $('historyList').innerHTML = list.map(o => {
+    const isCancelled = o.status === 'cancelled';
+    const canRefund = isCancelled && !o.refund;
+    const stText = isCancelled ? 'Отменён' : o.status === 'done' ? 'Выдан' : o.status === 'ready' ? 'Готов' : o.status === 'cooking' ? 'Готовится' : 'Ожидает';
+    const stColor = isCancelled ? 'rgba(229,72,77,.2)' : o.status === 'done' ? 'rgba(158,138,128,.15)' : o.status === 'ready' ? 'rgba(76,175,80,.15)' : o.status === 'cooking' ? 'rgba(66,165,245,.15)' : 'rgba(201,138,75,.15)';
+    const stTextColor = isCancelled ? '#ff8a8d' : o.status === 'done' ? 'var(--muted)' : o.status === 'ready' ? 'var(--green)' : o.status === 'cooking' ? 'var(--blue)' : 'var(--caramel)';
+    let refundHtml = '';
+    if (o.refund) refundHtml = `<div class="hi-refund">✓ ${esc(o.refund.description)}</div>`;
+    else if (canRefund) refundHtml = `<button class="hi-refund-btn" onclick="openRefundModal('${esc(String(o.id))}')">💵 Возврат</button>`;
+    return `<div class="history-item"><div class="hi-left"><div class="hi-id">№${esc(o.id)}</div><div class="hi-time">${esc(o.time || '—')}</div><div class="hi-name">${esc(o.customerName || 'Гость')}</div><div class="hi-items">${(o.items || []).map(it => `${esc(it.name)} ×${it.qty || it.quantity || 1}`).join(', ') || '—'}</div></div><div class="hi-right"><div class="hi-total">${money(o.total)}</div><div class="hi-status" style="background:${stColor};color:${stTextColor};">${stText}</div>${refundHtml}</div></div>`;
+  }).join('');
+}
+
+/* ===== ВОЗВРАТ ===== */
+function openRefundModal(orderId) {
+  const o = state.orders.find(x => String(x.id) === String(orderId));
+  if (!o) return;
+  state.refundOrderId = o.id;
+  const total = Number(o.total) || 0;
+  const bonus = Math.floor(total / 2);
+  const hasLoyalty = !!o.loyaltyId;
+  const paymentMethod = String((o.payment && o.payment.method) || '');
+  const paidByCard = /карт|сбп/i.test(paymentMethod);
+
+  $('refundContent').innerHTML = `
+    <div style="text-align:center;margin-bottom:20px;">
+      <div style="font-size:14px;color:var(--muted);margin-bottom:6px;">Заказ №${esc(o.id)}</div>
+      <div style="font-size:32px;font-weight:900;color:var(--caramel);font-family:'Playfair Display',serif;">${money(total)}</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;">${esc(o.customerName || 'Гость')} · ${esc(paymentMethod)}</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button class="btn-top refund-option" onclick="doRefund('cash')">
+        <span class="ro-icon">💵</span>
+        <div class="ro-info"><div class="ro-title">Наличными</div><div class="ro-sub">Полный возврат: ${money(total)}</div></div>
+      </button>
+      <button class="btn-top refund-option ${paidByCard ? '' : 'disabled'}" ${paidByCard ? `onclick="doRefundCard('${esc(String(o.id))}')"` : 'disabled'}>
+        <span class="ro-icon">💳</span>
+        <div class="ro-info"><div class="ro-title">На карту через терминал</div><div class="ro-sub">${paidByCard ? 'Клиент прикладывает карту к терминалу' : 'Заказ оплачен не картой'}</div></div>
+      </button>
+      <button class="btn-top refund-option ${hasLoyalty ? '' : 'disabled'}" ${hasLoyalty ? `onclick="doRefund('bonus')"` : 'disabled'}>
+        <span class="ro-icon">💚</span>
+        <div class="ro-info"><div class="ro-title">Бонусами на счёт</div><div class="ro-sub">${hasLoyalty ? `50% от суммы: ${money(bonus)}` : 'Нет карты лояльности'}</div></div>
+      </button>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:20px;">
+      <button class="btn-top" onclick="closeModal('refundModal')">Отмена</button>
+    </div>`;
+  openModal('refundModal');
+}
+
+async function doRefund(method) {
+  const id = state.refundOrderId; if (!id) return;
+  const labels = { cash: 'наличными', bonus: 'бонусами' };
+  if (!confirm(`Выполнить возврат ${labels[method] || method}?`)) return;
+  try {
+    const res = await api(`/api/orders/${encodeURIComponent(id)}/refund`, { method: 'POST', body: { method, by: state.user ? state.user.name : 'Кассир' } });
+    showToast('Возврат выполнен: ' + res.refund.description);
+    closeModal('refundModal');
+    state.orders = await api('/api/orders');
+    if ($('historyModal').classList.contains('open')) { renderHistoryTabs(); renderHistoryList(); }
+  } catch (e) { showToast('Ошибка: ' + e.message); }
+}
+
+function doRefundCard(orderId) {
+  const o = state.orders.find(x => String(x.id) === String(orderId));
+  if (!o) return;
+  if (!confirm(`Возврат на карту: ${money(o.total)}?\n\nКлиент должен приложить карту к терминалу.`)) return;
+  socket.emit('refund-card-request', { orderId: o.id }, (res) => {
+    if (!res || !res.ok) {
+      const errs = {
+        'no-terminal': 'Терминал не подключён',
+        'busy': 'Терминал занят',
+        'not-cancelled': 'Заказ не отменён',
+        'already-refunded': 'Возврат уже выполнен',
+        'not-card': 'Заказ оплачен не картой',
+        'not-found': 'Заказ не найден'
+      };
+      showToast('Ошибка: ' + (errs[res && res.error] || (res && res.error) || 'не удалось'));
+      return;
+    }
+    showToast('Приложите карту к терминалу…');
+    closeModal('refundModal');
+  });
+}
+
+function openBreakSetup() { $('breakReason').value = ''; openModal('breakSetupModal'); }
+function startBreak() { const reason = $('breakReason').value.trim() || 'Перерыв'; const duration = Number($('breakDuration').value); socket.emit('start-break', { reason, duration }); closeModal('breakSetupModal'); }
+function showBreakBar(b) {
+  $('breakReasonDisplay').textContent = b.reason || 'Перерыв';
+  $('breakTimerBar').classList.add('active');
+  updateBreakCountdown(b.endTime);
+  clearInterval(breakInterval); breakInterval = setInterval(() => updateBreakCountdown(b.endTime), 1000);
+}
+function updateBreakCountdown(endTime) {
+  const left = Math.max(0, Math.floor((endTime - Date.now()) / 1000));
+  const m = Math.floor(left / 60); const s = left % 60;
+  $('breakCountdown').textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  if (left <= 0) clearInterval(breakInterval);
+}
+function hideBreakBar() { $('breakTimerBar').classList.remove('active'); clearInterval(breakInterval); }
+function endBreak() { socket.emit('end-break'); }
+
+function openAdmin() { $('adminOverlay').classList.add('open'); const frame = $('adminFrame'); if (frame.src === 'about:blank' || !frame.src) frame.src = '/admin'; }
+
+function toggleKiosk() {
+  try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+  document.body.classList.add('kiosk-mode');
+  showToast('🔒 Экран заблокирован. Тройной тап в левый верхний угол.');
+}
+$('kioskTriggerArea').addEventListener('click', () => {
+  kioskClicks++;
+  if (kioskClicks === 1) kioskTimer = setTimeout(() => { kioskClicks = 0; }, 1000);
+  if (kioskClicks === 3) { clearTimeout(kioskTimer); kioskClicks = 0; openModal('pinModal'); $('exitPinInput').value = ''; $('exitPinInput').focus(); }
+});
+function checkPin() {
+  const pin = $('exitPinInput').value;
+  if (pin === String(state.settings.exitPin || '1234')) {
+    closeModal('pinModal'); document.body.classList.remove('kiosk-mode');
+    try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+    showToast('🔓 Разблокировано'); beep(1200, 0.1);
+  } else { beep(200, 0.25); showToast('Неверный PIN-код'); $('exitPinInput').value = ''; }
+}
+
+async function init() {
+  try {
+    const raw = localStorage.getItem('pos_token');
+    if (raw) { const parsed = JSON.parse(raw); state.token = parsed.token; state.user = parsed.user; await checkShift(); return; }
+  } catch (e) {}
+  openModal('loginModal');
+}
+
+init();
+</script>
+</body>
+</html>
